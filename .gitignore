@@ -1,0 +1,5 @@
+.DS_Store
+KAZE.app/
+macos-app/.build/
+macos-app/.cache/
+*.zip

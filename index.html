@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>風 KAZE — Blade of the Autumn Bridge</title>
+<style>
+  :root {
+    --paper: #ebe2ce;
+    --ink: #141210;
+    --ink-soft: rgba(20, 18, 16, 0.65);
+    --vermilion: #c62828;
+    --vermilion-bright: #e63935;
+    --gold: #d4a03c;
+    --serif: 'Didot', 'Bodoni MT', 'Palatino Linotype', 'Georgia', serif;
+    --mono: 'SF Mono', 'JetBrains Mono', 'Menlo', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #14110f;
+    font-family: var(--serif);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #game {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Subtle museum woodblock frame border */
+  .frame-border {
+    position: fixed;
+    inset: 12px;
+    border: 1px solid rgba(20, 18, 16, 0.22);
+    pointer-events: none;
+    z-index: 30;
+  }
+  .frame-border::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(20, 18, 16, 0.1);
+  }
+
+  /* Title Screen Overlay (Floats cleanly over live animated bridge!) */
+  #titleOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36px 40px 40px;
+    pointer-events: none;
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  #titleOverlay.hidden {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+
+  .title-hero {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 2px;
+  }
+
+  .chapter-row {
+    display: inline-flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .chap-btn {
+    background: rgba(18, 15, 13, 0.62);
+    border: 1px solid rgba(235, 226, 206, 0.22);
+    color: rgba(239, 230, 213, 0.72);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: all 0.2s ease;
+  }
+  .chap-btn:hover { color: #fff4dd; border-color: rgba(212, 160, 60, 0.55); }
+  .chap-btn.active {
+    background: rgba(198, 40, 40, 0.85);
+    border-color: #f4a494;
+    color: #fff6e5;
+  }
+
+  .hanko-seal {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--vermilion);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--vermilion);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 14px;
+    background: rgba(235, 226, 206, 0.45);
+    box-shadow: inset 0 0 0 1px rgba(198, 40, 40, 0.3);
+    transform: rotate(-3deg);
+  }
+
+  .title-wordmark {
+    font-size: clamp(46px, 6.2vw, 76px);
+    letter-spacing: 0.36em;
+    padding-left: 0.36em;
+    font-weight: 400;
+    color: #161310;
+    text-shadow: 0 2px 24px rgba(235, 226, 206, 0.85);
+    line-height: 1;
+  }
+
+  .title-sub {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgba(22, 19, 16, 0.72);
+    text-shadow: 0 1px 12px rgba(235, 226, 206, 0.9);
+  }
+
+  .title-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    pointer-events: auto;
+    margin-bottom: 10px;
+  }
+
+  .btn-start {
+    pointer-events: auto;
+    background: #171412;
+    color: #efe6d5;
+    border: 1px solid rgba(212, 160, 60, 0.55);
+    padding: 14px 40px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.22s ease;
+    box-shadow: 0 12px 34px rgba(10, 8, 6, 0.42);
+  }
+  .btn-start::before {
+    content: '斬';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--vermilion-bright);
+    font-family: var(--serif);
+    font-size: 14px;
+  }
+  .btn-start:hover {
+    background: var(--vermilion);
+    border-color: #ff9c8a;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px rgba(198, 40, 40, 0.42);
+  }
+  .btn-start:hover::before { color: #fff1d6; }
+
+  .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    padding: 10px 22px;
+    background: rgba(18, 15, 13, 0.78);
+    border: 1px solid rgba(235, 226, 206, 0.16);
+    backdrop-filter: blur(8px);
+    border-radius: 2px;
+  }
+  .ctrl-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: rgba(239, 230, 213, 0.86);
+    text-transform: uppercase;
+  }
+  .keycap {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid rgba(212, 160, 60, 0.55);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4d38c;
+    font-size: 9.5px;
+    border-radius: 2px;
+  }
+
+  /* End-of-Run Woodblock Scroll Overlay */
+  #endOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 10, 9, 0.62);
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+  }
+  #endOverlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .scroll-card {
+    width: min(440px, 90vw);
+    background: linear-gradient(180deg, #efe6d3 0%, #dfd2b8 100%);
+    color: #161310;
+    border: 2px solid #26201a;
+    padding: 34px 36px 30px;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72), inset 0 0 0 4px rgba(198, 40, 40, 0.14);
+    position: relative;
+  }
+  .scroll-rank {
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    width: 52px;
+    height: 52px;
+    border: 2.5px solid var(--vermilion);
+    color: var(--vermilion);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(6deg);
+    background: rgba(198, 40, 40, 0.06);
+  }
+  .scroll-rank-letter { font-size: 24px; font-weight: 700; line-height: 1; }
+  .scroll-rank-jp { font-size: 9px; letter-spacing: 0.1em; }
+  .scroll-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    color: var(--vermilion);
+    text-transform: uppercase;
+  }
+  .scroll-title {
+    margin-top: 8px;
+    font-size: 32px;
+    letter-spacing: 0.16em;
+    font-weight: 400;
+  }
+  .scroll-stats {
+    margin: 22px 0 26px;
+    border-top: 1px solid rgba(22, 19, 16, 0.2);
+    border-bottom: 1px solid rgba(22, 19, 16, 0.2);
+    padding: 14px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+  }
+  .stat-cell { text-align: left; }
+  .stat-lbl {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: rgba(22, 19, 16, 0.58);
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    color: #161310;
+    margin-top: 2px;
+  }
+
+  /* Minimal Top-Right Audio Toggle (Always accessible) */
+  #audioBtn {
+    position: fixed;
+    top: 24px;
+    right: 28px;
+    z-index: 35;
+    background: rgba(20, 17, 15, 0.72);
+    border: 1px solid rgba(235, 226, 206, 0.22);
+    color: #efe6d5;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s ease;
+  }
+  #audioBtn:hover {
+    border-color: var(--gold);
+    color: #f4d38c;
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="frame-border"></div>
+<button id="audioBtn" title="Toggle Music & SFX (M)">♪ SOUND: ON</button>
+
+<div id="titleOverlay">
+  <div class="title-hero">
+    <div class="hanko-seal">風</div>
+    <h1 class="title-wordmark">KAZE</h1>
+    <div class="title-sub">Blade of the Autumn Bridge</div>
+  </div>
+  <div class="title-actions">
+    <button class="btn-start" id="btnStart">Enter The Bridge</button>
+    <div class="chapter-row" role="group" aria-label="Starting Act">
+      <button class="chap-btn active" data-startwave="0">I · Crimson Dusk</button>
+      <button class="chap-btn" data-startwave="2">II · Silver Tempest</button>
+      <button class="chap-btn" data-startwave="4">III · Iron Shogun Duel</button>
+    </div>
+    <div class="controls-strip">
+      <span class="ctrl-item"><span class="keycap">A D</span> Move</span>
+      <span class="ctrl-item"><span class="keycap">LMB / J</span> Slash</span>
+      <span class="ctrl-item"><span class="keycap">HOLD LMB</span> Iaijutsu Draw</span>
+      <span class="ctrl-item"><span class="keycap">RMB / K</span> Deflect & Reflect</span>
+      <span class="ctrl-item"><span class="keycap">SPACE</span> Shadow Step</span>
+    </div>
+  </div>
+</div>
+
+<div id="endOverlay">
+  <div class="scroll-card">
+    <div class="scroll-rank">
+      <span class="scroll-rank-letter" id="rankLetter">S</span>
+      <span class="scroll-rank-jp" id="rankJp">神速</span>
+    </div>
+    <div class="scroll-eyebrow" id="endEyebrow">Chronicle of the Bridge</div>
+    <h2 class="scroll-title" id="endTitle">FALLEN IN AUTUMN</h2>
+    <div class="scroll-stats">
+      <div class="stat-cell"><div class="stat-lbl">Score</div><div class="stat-val" id="stScore">0</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Max Combo</div><div class="stat-val" id="stCombo">0</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Perfect Parries</div><div class="stat-val" id="stParries">0</div></div>
+      <div class="stat-cell"><div class="stat-lbl">Foes Cleaved</div><div class="stat-val" id="stKills">0</div></div>
+    </div>
+    <button class="btn-start" id="btnRestart">Reforge The Blade</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const titleOverlay = document.getElementById('titleOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const audioBtn = document.getElementById('audioBtn');
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  // =========================================================================
+  // 1. PROCEDURAL JAPANESE AUDIO ENGINE (KOTO, SHAKUHACHI, TAIKO & STEEL)
+  // =========================================================================
+  class KazeAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.noiseBuf = null;
+      this.master = null;
+      this.musicTimer = 0;
+      this.beatStep = 0;
+      // Japanese In-Sen Pentatonic Scale (D3, Eb3, G3, A3, C4, D4, Eb4, G4, A4)
+      this.scale = [146.83, 155.56, 196.00, 220.00, 261.63, 293.66, 311.13, 392.00, 440.00];
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.44;
+      this.master.connect(this.ctx.destination);
+
+      const sr = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, sr * 1.2, sr);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.enabled ? 0.44 : 0.0001, this.ctx.currentTime, 0.05);
+      }
+      audioBtn.textContent = this.enabled ? '♪ SOUND: ON' : '♪ SOUND: OFF';
+    }
+
+    // Plucked Koto String
+    playKoto(freq, vol = 0.14, dur = 1.6) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc2.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      osc2.frequency.setValueAtTime(freq * 2.002, t);
+      // Subtle pitch bend characteristic of koto string press
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.994, t + 0.09);
+
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(freq * 6.5, t);
+      filt.frequency.exponentialRampToValueAtTime(freq * 1.2, t + dur * 0.7);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      const g2 = this.ctx.createGain();
+      g2.gain.value = 0.22;
+
+      osc.connect(filt);
+      osc2.connect(g2); g2.connect(filt);
+      filt.connect(g);
+      g.connect(this.master);
+      osc.start(t); osc2.start(t);
+      osc.stop(t + dur + 0.05); osc2.stop(t + dur + 0.05);
+    }
+
+    // Deep Booming Taiko War Drum
+    playTaiko(vol = 0.34, pitch = 92) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch * 1.65, t);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.62, t + 0.24);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+
+      // Skin slap transient
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.45, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+
+      osc.connect(g); g.connect(this.master);
+      n.connect(bp); bp.connect(ng); ng.connect(this.master);
+      osc.start(t); osc.stop(t + 0.45);
+      n.start(t); n.stop(t + 0.06);
+    }
+
+    // Breathy Shakuhachi Bamboo Flute swell
+    playFlute(freq, vol = 0.09, dur = 2.4) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.96, t);
+      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.25);
+
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.value = 5.2;
+      const lfoG = this.ctx.createGain();
+      lfoG.gain.value = freq * 0.012;
+      lfo.connect(lfoG); lfoG.connect(osc.frequency);
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = freq * 2.1; bp.Q.value = 8;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      const ng = this.ctx.createGain();
+      ng.gain.value = 0.26;
+
+      osc.connect(g);
+      n.connect(bp); bp.connect(ng); ng.connect(g);
+      g.connect(this.master);
+      osc.start(t); lfo.start(t); n.start(t);
+      osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05); n.stop(t + dur + 0.05);
+    }
+
+    // Katana Wind Whoosh + Steel Shimmer
+    playSlash(heavy = false) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = heavy ? 2.2 : 3.2;
+      bp.frequency.setValueAtTime(heavy ? 1800 : 2400, t);
+      bp.frequency.exponentialRampToValueAtTime(heavy ? 320 : 580, t + (heavy ? 0.24 : 0.14));
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(heavy ? 0.36 : 0.22, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (heavy ? 0.26 : 0.15));
+
+      n.connect(bp); bp.connect(g); g.connect(this.master);
+      n.start(t); n.stop(t + 0.3);
+      if (heavy) this.playTaiko(0.32, 74);
+    }
+
+    // Resonant Perfect Parry SHING! (Inharmonic Katana Steel Partials)
+    playParry(perfect = true) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const partials = perfect ? [1680, 2740, 4290, 5820] : [980, 1520, 2340];
+      const dur = perfect ? 0.65 : 0.22;
+      for (let i = 0; i < partials.length; i++) {
+        const osc = this.ctx.createOscillator();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(partials[i] * (0.98 + Math.random() * 0.04), t);
+        const g = this.ctx.createGain();
+        const amp = (perfect ? 0.18 : 0.12) / (1 + i * 0.55);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur / (1 + i * 0.35));
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + dur + 0.04);
+      }
+      if (perfect) this.playTaiko(0.22, 118);
+    }
+
+    // Crisp Flesh / Posture Cleave Impact
+    playHit(finisher = false) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      this.playTaiko(finisher ? 0.45 : 0.24, finisher ? 64 : 108);
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = finisher ? 2200 : 1400;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(finisher ? 0.34 : 0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (finisher ? 0.22 : 0.09));
+      n.connect(lp); lp.connect(g); g.connect(this.master);
+      n.start(t); n.stop(t + 0.25);
+    }
+
+    // Iaijutsu Unsheathe Metallic Ring
+    playIaijutsuReady() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(3280, t);
+      osc.frequency.exponentialRampToValueAtTime(4120, t + 0.16);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.35);
+    }
+
+    // Generative Dynamic Japanese Score Ticker
+    updateMusic(dt, intensity, act) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const tempo = lerp(0.56, 0.34, clamp(intensity, 0, 1));
+      this.musicTimer += dt;
+      if (this.musicTimer >= tempo) {
+        this.musicTimer -= tempo;
+        const step = this.beatStep++;
+
+        // Sparse atmospheric Koto motif
+        if (step % 2 === 0 || (intensity > 0.4 && Math.random() < 0.65)) {
+          const idx = (step % 8 === 0) ? 0 : Math.floor(Math.random() * this.scale.length);
+          this.playKoto(this.scale[idx], 0.075 + intensity * 0.04, 1.8);
+        }
+        // Deep Taiko war pulse during combat / boss
+        if (intensity > 0.25 && (step % 4 === 0 || (act === 3 && step % 2 === 0))) {
+          this.playTaiko(0.11 + intensity * 0.14, step % 4 === 0 ? 78 : 112);
+        }
+        // Haunting Shakuhachi bamboo flute every 16 beats
+        if (step % 16 === 4) {
+          const fIdx = [5, 6, 7, 3][Math.floor(Math.random() * 4)];
+          this.playFlute(this.scale[fIdx], 0.065, 2.6);
+        }
+      }
+    }
+  }
+  const sfx = new KazeAudio();
+
+  // =========================================================================
+  // 2. PROCEDURAL WASHI RICE-PAPER, SUMI-E TREES & UKIYO-E PALETTES
+  // =========================================================================
+  let washiTile = null;
+  let mountainCache = null;
+  let treeCache = {};
+  const cranes = [];
+
+  function buildWashiTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    const img = g.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = 230 + (Math.random() - 0.5) * 26;
+      img.data[i]     = clamp(n, 0, 255);
+      img.data[i + 1] = clamp(n - 5, 0, 255);
+      img.data[i + 2] = clamp(n - 15, 0, 255);
+      img.data[i + 3] = 24;
+    }
+    g.putImageData(img, 0, 0);
+    // Embedded fine mulberry paper fibers
+    g.strokeStyle = 'rgba(92, 74, 52, 0.08)';
+    g.lineWidth = 0.7;
+    for (let i = 0; i < 110; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256;
+      const a = Math.random() * TAU;
+      const len = 7 + Math.random() * 16;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(a) * len * 0.5 + 2, y + Math.sin(a) * len * 0.5 - 2, x + Math.cos(a) * len, y + Math.sin(a) * len);
+      g.stroke();
+    }
+    washiTile = c;
+  }
+
+  // Deterministic pseudo-random for rich organic Ukiyo-e foliage & mountain ridges
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Pre-bake lush, authentic Hiroshige/Sumi-e Japanese Maple Trees (hundreds of individual 5-lobed leaves + gnarled calligraphic branches!)
+  function buildSumiMapleTree(actId, seed) {
+    const c = document.createElement('canvas');
+    c.width = 460; c.height = 480;
+    const g = c.getContext('2d');
+    const pal = ACTS[actId];
+    const rnd = mulberry32(seed);
+
+    // Helper for tapered calligraphic ink branch
+    const drawCalliBranch = (pts, wStart, wEnd) => {
+      g.fillStyle = '#161110';
+      for (let i = 0; i < pts.length - 1; i++) {
+        const t = i / (pts.length - 1);
+        const a = pts[i], b = pts[i + 1];
+        g.strokeStyle = '#161110';
+        g.lineWidth = lerp(wStart, wEnd, t);
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(a[0], a[1]);
+        g.lineTo(b[0], b[1]);
+        g.stroke();
+      }
+    };
+
+    // Main gnarled trunk curving dramatically from bottom-left out over the bridge
+    drawCalliBranch([[8, 470], [20, 410], [34, 345], [56, 285], [84, 232], [116, 185]], 28, 8);
+    // Secondary sweeping lower bough reaching far over the bridge
+    drawCalliBranch([[48, 305], [105, 278], [176, 266], [248, 270], [312, 260]], 13, 2.2);
+    // Mid-canopy sweeping bough
+    drawCalliBranch([[68, 258], [136, 212], [218, 188], [295, 182], [358, 192]], 11, 1.8);
+    // High dramatic wind-bent crown branch
+    drawCalliBranch([[92, 218], [135, 152], [198, 114], [268, 98], [326, 108]], 9, 1.6);
+    // Back upper branch
+    drawCalliBranch([[78, 238], [62, 168], [88, 112], [148, 82]], 8.5, 1.6);
+
+    // Fine delicate twigs poking into the leaf clouds
+    const twigs = [
+      [[176, 266], [210, 240], [238, 232]],
+      [[248, 270], [285, 246], [322, 244]],
+      [[218, 188], [254, 158], [292, 148]],
+      [[136, 212], [164, 178], [198, 162]],
+      [[198, 114], [232, 86], [274, 78]],
+      [[88, 112], [114, 76], [148, 58]],
+      [[56, 285], [22, 238], [12, 198]]
+    ];
+    for (const tw of twigs) drawCalliBranch(tw, 3.6, 0.9);
+
+    // Paint 420 individual 5-lobed crimson/vermilion/gold maple leaves clustered organically around branch tips!
+    const canopyCenters = [
+      [308, 256, 72, 28], [222, 258, 66, 26], [138, 262, 54, 22],
+      [345, 186, 78, 30], [258, 176, 74, 28], [176, 196, 68, 26],
+      [295, 104, 74, 28], [206, 114, 72, 28], [126, 86, 68, 28],
+      [62,  148, 58, 26], [38,  218, 52, 24]
+    ];
+
+    const drawMiniLeaf = (lx, ly, s, rot, col, alpha) => {
+      g.save();
+      g.translate(lx, ly);
+      g.rotate(rot);
+      g.globalAlpha = alpha;
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(0, s * 0.42);
+      g.lineTo(-s * 0.88, s * 0.14);
+      g.lineTo(-s * 0.34, -s * 0.05);
+      g.lineTo(-s * 0.68, -s * 0.68);
+      g.lineTo(-s * 0.14, -s * 0.35);
+      g.lineTo(0, -s);
+      g.lineTo(s * 0.14, -s * 0.35);
+      g.lineTo(s * 0.68, -s * 0.68);
+      g.lineTo(s * 0.34, -s * 0.05);
+      g.lineTo(s * 0.88, s * 0.14);
+      g.closePath();
+      g.fill();
+      g.restore();
+    };
+
+    // Pass 1: Deep maroon-ink underside foliage clusters for painterly depth
+    for (const [cx, cy, rx, ry] of canopyCenters) {
+      for (let i = 0; i < 20; i++) {
+        const a = rnd() * TAU;
+        const r = Math.sqrt(rnd());
+        const lx = cx + Math.cos(a) * rx * r;
+        const ly = cy + Math.sin(a) * ry * r + 7;
+        drawMiniLeaf(lx, ly, 7 + rnd() * 7.5, rnd() * TAU, actId === 2 ? '#3d1014' : '#4d1010', 0.58 + rnd() * 0.25);
+      }
+    }
+    // Pass 2: Rich vermilion, scarlet & autumn-amber mid/top leaves
+    for (const [cx, cy, rx, ry] of canopyCenters) {
+      for (let i = 0; i < 32; i++) {
+        const a = rnd() * TAU;
+        const r = Math.sqrt(rnd());
+        const lx = cx + Math.cos(a) * rx * r;
+        const ly = cy + Math.sin(a) * ry * r;
+        const col = pal.leafColors[Math.floor(rnd() * pal.leafColors.length)];
+        drawMiniLeaf(lx, ly, 6 + rnd() * 7.5, rnd() * TAU, col, 0.72 + rnd() * 0.28);
+      }
+    }
+    // Pass 3: Sunlit warm gold/vermilion rim leaves along top edges
+    for (const [cx, cy, rx, ry] of canopyCenters) {
+      for (let i = 0; i < 8; i++) {
+        const lx = cx + (rnd() - 0.5) * rx * 1.4;
+        const ly = cy - ry * (0.35 + rnd() * 0.55);
+        const hiCol = actId === 2 ? '#c95c3c' : '#f07b3f';
+        drawMiniLeaf(lx, ly, 5 + rnd() * 5, rnd() * TAU, hiCol, 0.65);
+      }
+    }
+    return c;
+  }
+
+  function initTreeCaches() {
+    treeCache = {
+      1: [buildSumiMapleTree(1, 101), buildSumiMapleTree(1, 209)],
+      2: [buildSumiMapleTree(2, 101), buildSumiMapleTree(2, 209)],
+      3: [buildSumiMapleTree(3, 101), buildSumiMapleTree(3, 209)]
+    };
+    cranes.length = 0;
+    for (let i = 0; i < 5; i++) {
+      cranes.push({
+        x: rand(0, 1400),
+        y: rand(120, 260),
+        spd: rand(18, 30),
+        flap: rand(0, TAU),
+        scale: rand(0.55, 0.95)
+      });
+    }
+  }
+
+  // Three Dramatic Ukiyo-e Act Atmospheres
+  const ACTS = {
+    1: {
+      name: 'ACT I · CRIMSON DUSK',
+      jp: '紅葉橋',
+      skyTop: '#dfd2b8',
+      skyMid: '#ebd9b7',
+      skyBot: '#e3a574',
+      sunColor: '#c93326',
+      sunGlow: 'rgba(220, 74, 48, 0.34)',
+      mtnFar: '#948379',
+      mtnMid: '#584b49',
+      mtnNear: '#2d2625',
+      mist: 'rgba(238, 224, 198, 0.42)',
+      waterTop: '#332928',
+      waterBot: '#141111',
+      bridgeDeck: '#241c19',
+      bridgeRail: '#6e211b',
+      leafColors: ['#c62828', '#d84315', '#b71c1c', '#e65100', '#8e1b1b'],
+      rain: 0,
+      embers: 0.2
+    },
+    2: {
+      name: 'ACT II · SILVER TEMPEST',
+      jp: '雨夜の陣',
+      skyTop: '#243140',
+      skyMid: '#3a4c5e',
+      skyBot: '#6c7c85',
+      sunColor: '#e8e4d3',
+      sunGlow: 'rgba(218, 226, 238, 0.26)',
+      mtnFar: '#394754',
+      mtnMid: '#242e38',
+      mtnNear: '#151b21',
+      mist: 'rgba(155, 174, 188, 0.26)',
+      waterTop: '#18212b',
+      waterBot: '#090d12',
+      bridgeDeck: '#181a1d',
+      bridgeRail: '#4a1b19',
+      leafColors: ['#9e2222', '#b33924', '#6d1a1a', '#c95328'],
+      rain: 1.0,
+      embers: 0.1
+    },
+    3: {
+      name: 'ACT III · BLOOD ECLIPSE',
+      jp: '黒鉄の将',
+      skyTop: '#291518',
+      skyMid: '#592020',
+      skyBot: '#993a2b',
+      sunColor: '#d91e18',
+      sunGlow: 'rgba(240, 48, 32, 0.45)',
+      mtnFar: '#4d2324',
+      mtnMid: '#2e1518',
+      mtnNear: '#170c0e',
+      mist: 'rgba(196, 78, 56, 0.26)',
+      waterTop: '#240f12',
+      waterBot: '#0b0506',
+      bridgeDeck: '#1a1112',
+      bridgeRail: '#8c1c18',
+      leafColors: ['#e53935', '#ff6f00', '#b71c1c', '#ffab40'],
+      rain: 0.25,
+      embers: 1.0
+    }
+  };
+
+  // =========================================================================
+  // 3. VERLET PHYSICS SCARF & CLOTH RIBBON
+  // =========================================================================
+  class VerletCloth {
+    constructor(count, segLen, x, y) {
+      this.segLen = segLen;
+      this.pts = [];
+      for (let i = 0; i < count; i++) {
+        this.pts.push({ x: x - i * segLen, y, ox: x - i * segLen, oy: y });
+      }
+    }
+
+    update(anchorX, anchorY, windX, windY, dt) {
+      const p0 = this.pts[0];
+      p0.x = anchorX; p0.y = anchorY;
+      p0.ox = anchorX; p0.oy = anchorY;
+
+      const damp = 0.88;
+      for (let i = 1; i < this.pts.length; i++) {
+        const p = this.pts[i];
+        const vx = (p.x - p.ox) * damp;
+        const vy = (p.y - p.oy) * damp;
+        p.ox = p.x; p.oy = p.y;
+        const flutter = Math.sin(game.time * 9 + i * 1.1) * 18;
+        p.x += vx + (windX + flutter) * dt * dt * 24;
+        p.y += vy + (windY + 140) * dt * dt * 24;
+      }
+
+      // Distance constraint solver (4 iterations for silky silk stiffness)
+      for (let iter = 0; iter < 4; iter++) {
+        this.pts[0].x = anchorX;
+        this.pts[0].y = anchorY;
+        for (let i = 1; i < this.pts.length; i++) {
+          const a = this.pts[i - 1], b = this.pts[i];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.001;
+          const diff = (d - this.segLen) / d;
+          if (i === 1) {
+            b.x -= dx * diff;
+            b.y -= dy * diff;
+          } else {
+            a.x += dx * diff * 0.45;
+            a.y += dy * diff * 0.45;
+            b.x -= dx * diff * 0.55;
+            b.y -= dy * diff * 0.55;
+          }
+        }
+      }
+    }
+
+    draw(ctx, color, widthStart, widthEnd) {
+      const pts = this.pts;
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < pts.length - 1; i++) {
+        const t = i / (pts.length - 1);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lerp(widthStart, widthEnd, t);
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 4. GAME WORLD STATE & ENTITIES
+  // =========================================================================
+  let W = 1280, H = 720, dpr = 1;
+  let bridgeY = 500;
+  let worldMinX = 80, worldMaxX = 1200;
+
+  const game = {
+    mode: 'title', // 'title' | 'playing' | 'victory' | 'defeat'
+    time: 0,
+    act: 1,
+    wave: 0,
+    waveTimer: 0,
+    waveBanner: { text: '', jp: '', alpha: 0, timer: 0 },
+    hitstop: 0,
+    timeScale: 1,
+    invertFlash: 0,
+    lightning: 0,
+    shakeMag: 0,
+    shakeX: 0,
+    shakeY: 0,
+    camX: 0,
+    windBase: -85,
+
+    // Scoring & stats
+    score: 0,
+    combo: 0,
+    comboTimer: 0,
+    maxCombo: 0,
+    parries: 0,
+    reflectedArrows: 0,
+    kills: 0,
+
+    // Entities
+    player: null,
+    enemies: [],
+    arrows: [],
+    slashArcs: [],
+    inkCuts: [],        // dramatic full-screen sumi-e iaijutsu ribbons
+    sparks: [],
+    inkDrops: [],
+    deckStains: [],
+    leaves: [],
+    raindrops: [],
+    ripples: [],
+    embers: [],
+    kanjiPops: [],      // floating brushed kanji ('弾', '破', '斬', '返')
+    afterimages: [],
+    stuckBlades: []
+  };
+
+  // Input state
+  const input = {
+    left: false, right: false,
+    attackHeld: false, attackHoldTime: 0, iaiNotified: false,
+    parryHeld: false, parryQueued: 0,
+    dashQueued: 0,
+    mouseX: 640, mouseY: 360
+  };
+
+  // =========================================================================
+  // 5. PLAYER RONIN & ENEMY ARCHETYPES
+  // =========================================================================
+  function createPlayer() {
+    const px = W * 0.42;
+    return {
+      x: px, y: bridgeY,
+      vx: 0, vy: 0,
+      facing: 1,
+      hp: 5, maxHp: 5,
+      focus: 60, maxFocus: 100,
+      state: 'idle', // 'idle'|'run'|'attack'|'iai'|'parry'|'dash'|'hurt'|'dead'
+      stateTimer: 0,
+      comboStep: 0,
+      comboWindow: 0,
+      parryWindow: 0,  // perfect deflect active timer
+      parryCooldown: 0,
+      invuln: 0,
+      dashCooldown: 0,
+      attackHitIds: new Set(),
+      walkPhase: 0,
+      scarf: new VerletCloth(9, 7.5, px, bridgeY - 46),
+      cape: new VerletCloth(7, 8.5, px, bridgeY - 42),
+      swordAngle: -0.4
+    };
+  }
+
+  let nextEnemyId = 1;
+  function spawnEnemy(type, side) {
+    const x = side < 0 ? worldMinX - 45 : worldMaxX + 45;
+    const isBoss = type === 'boss';
+    const isRonin = type === 'ronin';
+    const isArcher = type === 'archer';
+
+    const maxHp = isBoss ? 14 : (isRonin ? 4 : (isArcher ? 2 : 3));
+    const maxPosture = isBoss ? 100 : (isRonin ? 65 : 40);
+    const speed = isBoss ? 155 : (isRonin ? 175 : (isArcher ? 120 : 145));
+
+    const e = {
+      id: nextEnemyId++,
+      type, // 'spear' | 'archer' | 'ronin' | 'boss'
+      x, y: bridgeY,
+      vx: 0, vy: 0,
+      facing: side < 0 ? 1 : -1,
+      hp: maxHp, maxHp,
+      posture: 0, maxPosture,
+      speed,
+      scale: isBoss ? 1.38 : (isRonin ? 1.06 : 1.0),
+      state: 'approach', // 'approach'|'windup'|'strike'|'recover'|'stagger'|'hurt'|'dead'
+      stateTimer: 0,
+      attackCooldown: rand(0.4, 1.0),
+      comboLeft: 0,
+      attackType: 'normal', // 'normal'|'lunge'|'overhead'
+      hitApplied: false,
+      flash: 0,
+      walkPhase: rand(0, TAU),
+      scarf: new VerletCloth(isBoss ? 10 : 6, isBoss ? 8.5 : 6.5, x, bridgeY - 46)
+    };
+    game.enemies.push(e);
+    return e;
+  }
+
+  // Wave progression script (3 Atmospheric Acts, 5 Escalating Waves -> Boss Duel!)
+  const WAVES = [
+    { act: 1, title: 'THE AUTUMN BRIDGE', jp: '一の太刀', spawns: [
+      { t: 0.4, type: 'spear', side: 1 },
+      { t: 2.2, type: 'spear', side: -1 },
+      { t: 4.5, type: 'ronin', side: 1 }
+    ]},
+    { act: 1, title: 'CRIMSON VOLLEY', jp: '二の太刀', spawns: [
+      { t: 0.3, type: 'archer', side: 1 },
+      { t: 0.9, type: 'spear', side: -1 },
+      { t: 2.8, type: 'ronin', side: 1 },
+      { t: 4.6, type: 'archer', side: -1 }
+    ]},
+    { act: 2, title: 'SILVER TEMPEST', jp: '雨夜の陣', spawns: [
+      { t: 0.4, type: 'ronin', side: -1 },
+      { t: 0.8, type: 'ronin', side: 1 },
+      { t: 2.6, type: 'archer', side: 1 },
+      { t: 3.4, type: 'spear', side: -1 },
+      { t: 5.5, type: 'ronin', side: 1 }
+    ]},
+    { act: 2, title: 'TEN THOUSAND BLADES', jp: '疾風怒濤', spawns: [
+      { t: 0.3, type: 'archer', side: -1 },
+      { t: 0.5, type: 'archer', side: 1 },
+      { t: 1.4, type: 'ronin', side: 1 },
+      { t: 2.2, type: 'spear', side: -1 },
+      { t: 4.2, type: 'ronin', side: -1 },
+      { t: 5.0, type: 'ronin', side: 1 }
+    ]},
+    { act: 3, title: 'KUROGANE · IRON SHOGUN', jp: '黒鉄の将', spawns: [
+      { t: 0.8, type: 'boss', side: 1 }
+    ]}
+  ];
+  let waveSpawnsPending = [];
+
+  function startWave(idx) {
+    game.wave = idx;
+    const def = WAVES[idx];
+    if (!def) {
+      triggerEndGame(true);
+      return;
+    }
+    const prevAct = game.act;
+    game.act = def.act;
+    if (prevAct !== game.act && game.act === 2) {
+      game.lightning = 0.85;
+      sfx.playTaiko(0.4, 62);
+    }
+    if (game.act === 3) {
+      sfx.playTaiko(0.5, 56);
+      sfx.playFlute(293.66, 0.12, 3.0);
+    }
+    game.waveTimer = 0;
+    waveSpawnsPending = def.spawns.map(s => ({ ...s, done: false }));
+    game.waveBanner = {
+      text: `WAVE ${idx + 1} · ${def.title}`,
+      jp: def.jp,
+      alpha: 1,
+      timer: 2.8
+    };
+  }
+
+  let selectedStartWave = 0;
+
+  function startGame(waveOverride) {
+    sfx.init();
+    sfx.playTaiko(0.36, 78);
+    sfx.playKoto(293.66, 0.16, 2.0);
+    const startIdx = typeof waveOverride === 'number' ? waveOverride : selectedStartWave;
+    game.mode = 'playing';
+    game.act = WAVES[startIdx] ? WAVES[startIdx].act : 1;
+    game.score = 0;
+    game.combo = 0;
+    game.maxCombo = 0;
+    game.parries = 0;
+    game.reflectedArrows = 0;
+    game.kills = 0;
+    game.enemies = [];
+    game.arrows = [];
+    game.slashArcs = [];
+    game.inkCuts = [];
+    game.sparks = [];
+    game.inkDrops = [];
+    game.deckStains = [];
+    game.kanjiPops = [];
+    game.afterimages = [];
+    game.stuckBlades = [];
+    game.player = createPlayer();
+    titleOverlay.classList.add('hidden');
+    endOverlay.classList.remove('visible');
+    startWave(startIdx);
+  }
+
+  function triggerEndGame(victory) {
+    game.mode = victory ? 'victory' : 'defeat';
+    document.getElementById('endEyebrow').textContent = victory ? 'Master of the Bridge' : 'Chronicle of the Bridge';
+    document.getElementById('endTitle').textContent = victory ? 'LEGEND IN INK' : 'FALLEN IN AUTUMN';
+    document.getElementById('stScore').textContent = game.score.toLocaleString();
+    document.getElementById('stCombo').textContent = `${game.maxCombo}×`;
+    document.getElementById('stParries').textContent = String(game.parries);
+    document.getElementById('stKills').textContent = String(game.kills);
+
+    // Rank calculation
+    let letter = 'B', jp = '剣士';
+    if (victory && game.parries >= 6) { letter = 'S'; jp = '神速'; }
+    else if (victory || game.score >= 3500) { letter = 'A'; jp = '無双'; }
+    else if (game.score < 1200) { letter = 'C'; jp = '浪人'; }
+    document.getElementById('rankLetter').textContent = letter;
+    document.getElementById('rankJp').textContent = jp;
+
+    endOverlay.classList.add('visible');
+  }
+
+  // =========================================================================
+  // 6. VFX SPAWNERS (SUMI-E BRUSH SLASHES, SPARKS, KANJI, LEAF GUSTS)
+  // =========================================================================
+  function impulseLeaves(cx, cy, radius, vxAdd, vyAdd) {
+    for (const lf of game.leaves) {
+      const dx = lf.x - cx, dy = lf.y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d < radius) {
+        const f = 1 - d / radius;
+        lf.vx += vxAdd * f + (Math.random() - 0.5) * 90 * f;
+        lf.vy += vyAdd * f - 70 * f;
+        lf.spin += (Math.random() - 0.5) * 14 * f;
+      }
+    }
+  }
+
+  function spawnSparks(x, y, count, gold = true) {
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, TAU);
+      const spd = rand(120, 480);
+      game.sparks.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - rand(40, 140),
+        life: rand(0.18, 0.45),
+        maxLife: 0.45,
+        color: gold ? (Math.random() > 0.35 ? '#ffe89c' : '#ff8f3a') : '#e8f0ff',
+        size: rand(1.6, 3.4)
+      });
+    }
+  }
+
+  function spawnInkBurst(x, y, dirX, count, crimson = false) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.atan2(rand(-0.85, 0.25), dirX) + rand(-0.6, 0.6);
+      const spd = rand(90, 390);
+      game.inkDrops.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - rand(30, 120),
+        r: rand(2.2, 7.5),
+        life: rand(0.35, 0.85),
+        maxLife: 0.85,
+        color: crimson && Math.random() < 0.55 ? '#b71c1c' : '#120f0e'
+      });
+    }
+    // Stain the bridge wooden planks!
+    game.deckStains.push({
+      x: x + rand(-24, 24),
+      w: rand(18, 48),
+      alpha: 0.65,
+      color: crimson ? '#7a1111' : '#0f0d0c'
+    });
+    if (game.deckStains.length > 28) game.deckStains.shift();
+  }
+
+  function spawnKanji(x, y, char, sub, color = '#c62828') {
+    game.kanjiPops.push({
+      x, y, char, sub, color,
+      vy: -36, life: 0.95, maxLife: 0.95, scale: 1.5
+    });
+  }
+
+  function addSlashArc(x, y, facing, style, crimson = false) {
+    game.slashArcs.push({
+      x, y, facing, style, crimson,
+      life: 0.22, maxLife: 0.22
+    });
+    impulseLeaves(x + facing * 45, y - 35, 160, facing * 260, -140);
+  }
+
+  function addIaijutsuRibbon(x0, y0, x1, y1) {
+    game.inkCuts.push({ x0, y0, x1, y1, life: 0.52, maxLife: 0.52 });
+    impulseLeaves((x0 + x1) * 0.5, (y0 + y1) * 0.5, 290, (x1 - x0) * 1.4, -220);
+  }
+
+  function addCombo(pts) {
+    game.combo++;
+    game.comboTimer = 3.2;
+    if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+    game.score += Math.round(pts * (1 + (game.combo - 1) * 0.2));
+  }
+
+  // =========================================================================
+  // 7. PLAYER COMBAT ACTIONS (SLASH, IAIJUTSU DRAW, PERFECT PARRY, SHADOW STEP)
+  // =========================================================================
+  function performPlayerSlash() {
+    const p = game.player;
+    if (!p || p.state === 'dead' || p.state === 'hurt') return;
+    p.state = 'attack';
+    p.stateTimer = 0.24;
+    p.comboStep = p.comboWindow > 0 ? (p.comboStep + 1) % 3 : 0;
+    p.comboWindow = 0.52;
+    p.attackHitIds.clear();
+    p.vx = p.facing * (p.comboStep === 2 ? 290 : 195);
+    sfx.playSlash(p.comboStep === 2);
+    addSlashArc(p.x + p.facing * 24, p.y - 38, p.facing, p.comboStep, p.comboStep === 2);
+  }
+
+  function performIaijutsu() {
+    const p = game.player;
+    if (!p || p.state === 'dead') return;
+    const startX = p.x;
+    const dashDist = 230;
+    const targetX = clamp(p.x + p.facing * dashDist, worldMinX + 30, worldMaxX - 30);
+
+    // Leave dramatic ink afterimages along the flash-draw path!
+    for (let i = 0; i < 6; i++) {
+      const f = i / 6;
+      game.afterimages.push({
+        x: lerp(startX, targetX, f), y: p.y,
+        facing: p.facing, alpha: 0.58 * (1 - f * 0.4),
+        pose: 'iai', color: '#141110'
+      });
+    }
+
+    p.x = targetX;
+    p.vx = p.facing * 90;
+    p.state = 'iai';
+    p.stateTimer = 0.28;
+    p.invuln = 0.34;
+    p.focus = Math.max(0, p.focus - 35);
+
+    sfx.playSlash(true);
+    sfx.playParry(true);
+    game.hitstop = 0.095;
+    game.invertFlash = 0.65;
+    game.shakeMag = 14;
+    addIaijutsuRibbon(startX - p.facing * 20, p.y - 34, targetX + p.facing * 45, p.y - 46);
+    spawnKanji((startX + targetX) * 0.5, p.y - 95, '居合', 'FLASH DRAW', '#c62828');
+
+    // Cleave every enemy & destroy every arrow along the draw line!
+    const minX = Math.min(startX, targetX) - 35;
+    const maxX = Math.max(startX, targetX) + 55;
+    for (const e of game.enemies) {
+      if (e.state === 'dead') continue;
+      if (e.x >= minX && e.x <= maxX) {
+        damageEnemy(e, e.state === 'stagger' ? 6 : 3, 55, p.facing, true);
+      }
+    }
+    for (const ar of game.arrows) {
+      if (ar.x >= minX && ar.x <= maxX) {
+        ar.dead = true;
+        spawnSparks(ar.x, ar.y, 10, true);
+      }
+    }
+  }
+
+  function performParry() {
+    const p = game.player;
+    if (!p || p.state === 'dead' || p.parryCooldown > 0) return;
+    p.state = 'parry';
+    p.stateTimer = 0.26;
+    p.parryWindow = 0.22; // crisp 220ms perfect-deflect window!
+    p.parryCooldown = 0.30;
+    p.vx *= 0.25;
+    sfx.playSlash(false);
+  }
+
+  function performDash() {
+    const p = game.player;
+    if (!p || p.state === 'dead' || p.dashCooldown > 0) return;
+    const dir = input.left ? -1 : (input.right ? 1 : p.facing);
+    p.facing = dir;
+    p.state = 'dash';
+    p.stateTimer = 0.20;
+    p.invuln = 0.26;
+    p.dashCooldown = 0.42;
+    p.vx = dir * 560;
+    sfx.playSlash(false);
+    impulseLeaves(p.x, p.y - 30, 130, -dir * 200, -110);
+  }
+
+  function damageEnemy(e, dmg, postureDmg, dirX, heavy = false) {
+    if (e.state === 'dead') return;
+    const isFinisher = e.state === 'stagger' || e.hp <= dmg;
+    e.hp -= dmg;
+    e.posture = Math.min(e.maxPosture, e.posture + postureDmg);
+    e.flash = 0.16;
+    e.vx = dirX * (heavy ? 240 : 140);
+
+    game.player.focus = Math.min(game.player.maxFocus, game.player.focus + (heavy ? 18 : 12));
+    addCombo(isFinisher ? 250 : 100);
+    sfx.playHit(isFinisher || heavy);
+    spawnInkBurst(e.x, e.y - 42, dirX, isFinisher ? 26 : 12, true);
+    spawnSparks(e.x, e.y - 42, heavy ? 14 : 6, true);
+    game.shakeMag = Math.max(game.shakeMag, isFinisher ? 12 : (heavy ? 8 : 4));
+
+    if (e.hp <= 0) {
+      e.state = 'dead';
+      e.stateTimer = 0.9;
+      e.vx = dirX * 260;
+      game.kills++;
+      game.hitstop = Math.max(game.hitstop, isFinisher ? 0.085 : 0.045);
+      if (isFinisher) {
+        game.invertFlash = Math.max(game.invertFlash, 0.45);
+        spawnKanji(e.x, e.y - 98, '斬', 'CLEAVED', '#c62828');
+      }
+      // Drop enemy blade spinning into bridge deck!
+      game.stuckBlades.push({
+        x: e.x + dirX * 24,
+        y: bridgeY,
+        angle: rand(-0.35, 0.35),
+        wobble: 1.0
+      });
+      if (game.stuckBlades.length > 10) game.stuckBlades.shift();
+      return;
+    }
+
+    // Posture Break -> Staggered execution state!
+    if (e.posture >= e.maxPosture && e.state !== 'stagger') {
+      e.state = 'stagger';
+      e.stateTimer = 2.4;
+      e.posture = e.maxPosture;
+      game.hitstop = 0.07;
+      spawnSparks(e.x, e.y - 48, 22, true);
+      spawnKanji(e.x, e.y - 102, '破', 'POSTURE BROKEN', '#d4a03c');
+    } else if (e.type !== 'boss' || heavy) {
+      if (e.state !== 'stagger') {
+        e.state = 'hurt';
+        e.stateTimer = 0.22;
+      }
+    }
+  }
+
+  function handleIncomingHit(attacker, dirX, dmg = 1) {
+    const p = game.player;
+    if (!p || p.state === 'dead') return;
+
+    // 1. PERFECT DEFLECT!
+    if (p.parryWindow > 0) {
+      game.parries++;
+      p.facing = -dirX;
+      p.parryWindow = 0;
+      p.parryCooldown = 0.06; // instant re-parry allowed for multi-hit strings!
+      p.invuln = 0.24;
+      p.focus = Math.min(p.maxFocus, p.focus + 28);
+      addCombo(200);
+
+      sfx.playParry(true);
+      game.hitstop = 0.09;
+      game.invertFlash = 0.72;
+      game.shakeMag = 11;
+      spawnSparks(p.x + p.facing * 26, p.y - 44, 30, true);
+      impulseLeaves(p.x, p.y - 40, 200, p.facing * 280, -180);
+      spawnKanji(p.x + p.facing * 20, p.y - 104, '弾', 'DEFLECT', '#d4a03c');
+
+      if (attacker) {
+        attacker.posture = Math.min(attacker.maxPosture, attacker.posture + (attacker.type === 'boss' ? 34 : 52));
+        attacker.vx = p.facing * 230;
+        if (attacker.posture >= attacker.maxPosture) {
+          attacker.state = 'stagger';
+          attacker.stateTimer = 2.6;
+          spawnKanji(attacker.x, attacker.y - 108, '破', 'STAGGERED', '#c62828');
+        } else {
+          attacker.state = 'recover';
+          attacker.stateTimer = attacker.type === 'boss' ? 0.35 : 0.65;
+        }
+      }
+      return 'parry';
+    }
+
+    // 2. Shadow-Step i-frames dodge!
+    if (p.invuln > 0) return 'dodge';
+
+    // 3. Player takes hit
+    p.hp -= dmg;
+    p.invuln = 0.85;
+    p.state = p.hp <= 0 ? 'dead' : 'hurt';
+    p.stateTimer = 0.32;
+    p.vx = dirX * 260;
+    game.combo = 0;
+    game.hitstop = 0.075;
+    game.shakeMag = 13;
+    sfx.playHit(true);
+    spawnInkBurst(p.x, p.y - 42, dirX, 18, true);
+
+    if (p.hp <= 0) {
+      setTimeout(() => {
+        if (game.mode === 'playing') triggerEndGame(false);
+      }, 950);
+    }
+    return 'hit';
+  }
+
+  // =========================================================================
+  // 8. MAIN SIMULATION UPDATE
+  // =========================================================================
+  function updateSimulation(rawDt) {
+    game.time += rawDt;
+
+    // Subtle wind gust oscillations
+    const wind = game.windBase + Math.sin(game.time * 0.7) * 35 + Math.cos(game.time * 1.9) * 18;
+    const actDef = ACTS[game.act];
+
+    // Hitstop freeze frame (makes parries and finishers feel razor-sharp!)
+    if (game.hitstop > 0) {
+      game.hitstop -= rawDt;
+      game.invertFlash = Math.max(0, game.invertFlash - rawDt * 4.5);
+      updateAmbient(rawDt * 0.12, wind, actDef);
+      return;
+    }
+
+    const dt = rawDt * game.timeScale;
+    game.invertFlash = Math.max(0, game.invertFlash - rawDt * 4.8);
+    game.lightning = Math.max(0, game.lightning - rawDt * 2.6);
+    if (game.act === 2 && Math.random() < rawDt * 0.11) {
+      game.lightning = rand(0.55, 0.95);
+      sfx.playTaiko(0.22, 48);
+    }
+
+    // Camera screen shake decay
+    game.shakeMag *= Math.pow(0.0005, rawDt);
+    game.shakeX = (Math.random() - 0.5) * game.shakeMag * 2;
+    game.shakeY = (Math.random() - 0.5) * game.shakeMag * 1.6;
+
+    // Ambient atmosphere (leaves, rain, embers, water ripples)
+    updateAmbient(dt, wind, actDef);
+
+    // Title screen idle ronin animation
+    if (game.mode === 'title') {
+      if (!game.player) game.player = createPlayer();
+      const p = game.player;
+      p.x = W * 0.34;
+      p.y = bridgeY;
+      p.facing = 1;
+      p.scarf.update(p.x - 4, p.y - 47, wind * 1.6, -15, dt);
+      p.cape.update(p.x - 6, p.y - 42, wind * 1.2, 20, dt);
+      return;
+    }
+
+    if (game.mode !== 'playing') {
+      updateVFX(dt);
+      return;
+    }
+
+    // Dynamic music intensity based on active enemies & combo
+    const intensity = clamp(game.enemies.length * 0.25 + game.combo * 0.08 + (game.act === 3 ? 0.55 : 0), 0.15, 1);
+    sfx.updateMusic(rawDt, intensity, game.act);
+
+    // Wave spawning & progression
+    game.waveTimer += dt;
+    if (game.waveBanner.timer > 0) {
+      game.waveBanner.timer -= rawDt;
+      game.waveBanner.alpha = clamp(game.waveBanner.timer * 1.2, 0, 1);
+    }
+    let allSpawned = true;
+    for (const sp of waveSpawnsPending) {
+      if (!sp.done) {
+        if (game.waveTimer >= sp.t) {
+          sp.done = true;
+          spawnEnemy(sp.type, sp.side);
+        } else {
+          allSpawned = false;
+        }
+      }
+    }
+    const livingEnemies = game.enemies.filter(e => e.state !== 'dead').length;
+    if (allSpawned && livingEnemies === 0) {
+      // Heal 1 vitality pip between waves
+      if (game.player && game.player.hp < game.player.maxHp) game.player.hp++;
+      startWave(game.wave + 1);
+    }
+
+    // Combo decay
+    if (game.combo > 0) {
+      game.comboTimer -= dt;
+      if (game.comboTimer <= 0) game.combo = 0;
+    }
+
+    // --- UPDATE PLAYER ---
+    const p = game.player;
+    p.invuln = Math.max(0, p.invuln - dt);
+    p.parryWindow = Math.max(0, p.parryWindow - dt);
+    p.parryCooldown = Math.max(0, p.parryCooldown - dt);
+    p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+    p.comboWindow = Math.max(0, p.comboWindow - dt);
+    p.focus = Math.min(p.maxFocus, p.focus + dt * 4.5);
+
+    // Hold-to-charge Iaijutsu Flash Draw!
+    if (input.attackHeld && p.state !== 'dead' && p.state !== 'hurt' && p.state !== 'dash') {
+      input.attackHoldTime += rawDt;
+      if (input.attackHoldTime >= 0.34 && !input.iaiNotified) {
+        input.iaiNotified = true;
+        sfx.playIaijutsuReady();
+        spawnSparks(p.x - p.facing * 8, p.y - 34, 10, true);
+      }
+    }
+
+    // Consume queued parry / dash
+    if (input.parryQueued > 0) {
+      input.parryQueued -= rawDt;
+      if (p.state === 'idle' || p.state === 'run' || p.state === 'attack') {
+        input.parryQueued = 0;
+        performParry();
+      }
+    }
+    if (input.dashQueued > 0) {
+      input.dashQueued -= rawDt;
+      if (p.state !== 'dead' && p.state !== 'hurt') {
+        input.dashQueued = 0;
+        performDash();
+      }
+    }
+
+    if (p.state === 'attack' || p.state === 'parry' || p.state === 'dash' || p.state === 'hurt' || p.state === 'iai') {
+      p.stateTimer -= dt;
+      if (p.state === 'dash') {
+        if (Math.random() < 0.65) {
+          game.afterimages.push({ x: p.x, y: p.y, facing: p.facing, alpha: 0.35, pose: 'dash', color: '#1a1715' });
+        }
+      } else {
+        p.vx *= Math.pow(0.002, dt);
+      }
+
+      // Active attack hit detection!
+      if (p.state === 'attack' && p.stateTimer > 0.08 && p.stateTimer < 0.21) {
+        const reach = p.comboStep === 2 ? 105 : 88;
+        for (const e of game.enemies) {
+          if (e.state === 'dead' || p.attackHitIds.has(e.id)) continue;
+          const dx = e.x - p.x;
+          if (dx * p.facing > -18 && Math.abs(dx) < reach * e.scale) {
+            p.attackHitIds.add(e.id);
+            const heavy = p.comboStep === 2;
+            damageEnemy(e, heavy ? 2 : 1, heavy ? 32 : 18, p.facing, heavy);
+          }
+        }
+      }
+
+      if (p.stateTimer <= 0) {
+        p.state = 'idle';
+      }
+    } else if (p.state !== 'dead') {
+      const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const speed = input.attackHeld && input.attackHoldTime > 0.14 ? 115 : 310;
+      if (moveDir !== 0) {
+        p.facing = moveDir;
+        p.vx = lerp(p.vx, moveDir * speed, clamp(dt * 16, 0, 1));
+        p.state = 'run';
+        p.walkPhase += dt * (speed > 200 ? 13 : 6);
+      } else {
+        p.vx *= Math.pow(0.0004, dt);
+        p.state = 'idle';
+      }
+    }
+
+    p.x = clamp(p.x + p.vx * dt, worldMinX + 20, worldMaxX - 20);
+    p.y = bridgeY;
+    p.scarf.update(p.x - p.facing * 5, p.y - 47, wind * 1.4 - p.vx * 0.45, -18, dt);
+    p.cape.update(p.x - p.facing * 7, p.y - 42, wind * 1.0 - p.vx * 0.35, 35, dt);
+
+    // --- UPDATE ENEMIES ---
+    for (const e of game.enemies) {
+      e.flash = Math.max(0, e.flash - rawDt);
+
+      if (e.state === 'dead') {
+        e.stateTimer -= dt;
+        e.vx *= Math.pow(0.01, dt);
+        e.x += e.vx * dt;
+        e.scarf.update(e.x, e.y - 16, wind, 40, dt);
+        continue;
+      }
+
+      const dx = p.x - e.x;
+      const dist = Math.abs(dx);
+      const dirToPlayer = dx >= 0 ? 1 : -1;
+
+      if (e.state === 'stagger' || e.state === 'hurt' || e.state === 'recover') {
+        e.stateTimer -= dt;
+        e.vx *= Math.pow(0.003, dt);
+        if (e.stateTimer <= 0) {
+          if (e.state === 'stagger') e.posture = 0;
+          e.state = 'approach';
+          e.attackCooldown = rand(0.35, 0.75);
+        }
+      } else if (e.state === 'windup') {
+        e.stateTimer -= dt;
+        e.vx *= Math.pow(0.005, dt);
+        if (e.stateTimer <= 0) {
+          e.state = 'strike';
+          e.hitApplied = false;
+          if (e.type === 'archer') {
+            e.stateTimer = 0.24;
+            // Fire whistling arrow toward player!
+            const ax = e.x + e.facing * 26;
+            const ay = e.y - 44;
+            game.arrows.push({
+              x: ax, y: ay,
+              vx: e.facing * 540,
+              reflected: false,
+              ownerId: e.id,
+              dead: false
+            });
+            sfx.playSlash(false);
+          } else {
+            const isOverhead = e.attackType === 'overhead';
+            e.stateTimer = isOverhead ? 0.26 : 0.20;
+            e.vx = e.facing * (e.type === 'boss' ? 420 : (e.type === 'spear' ? 350 : 280));
+            sfx.playSlash(isOverhead || e.type === 'boss');
+            addSlashArc(e.x + e.facing * 28 * e.scale, e.y - 40 * e.scale, e.facing, isOverhead ? 2 : 0, e.type === 'boss');
+          }
+        }
+      } else if (e.state === 'strike') {
+        e.stateTimer -= dt;
+        e.vx *= Math.pow(0.01, dt);
+        if (e.type !== 'archer' && !e.hitApplied && e.stateTimer > 0.05) {
+          const strikeReach = (e.type === 'spear' ? 112 : (e.type === 'boss' ? 118 : 88));
+          if (Math.abs(p.x - e.x) < strikeReach && (p.x - e.x) * e.facing > -20) {
+            e.hitApplied = true;
+            const res = handleIncomingHit(e, e.facing, e.type === 'boss' && e.attackType === 'overhead' ? 2 : 1);
+            if (res === 'parry') continue;
+          }
+        }
+        if (e.stateTimer <= 0) {
+          if (e.comboLeft > 0) {
+            e.comboLeft--;
+            e.facing = dirToPlayer;
+            e.state = 'windup';
+            e.attackType = e.comboLeft === 0 ? 'overhead' : 'normal';
+            e.stateTimer = e.type === 'boss' ? 0.34 : 0.38;
+          } else {
+            e.state = 'recover';
+            e.stateTimer = e.type === 'boss' ? 0.55 : 0.65;
+          }
+        }
+      } else {
+        // Approach & Tactical Spacing
+        e.facing = dirToPlayer;
+        e.attackCooldown -= dt;
+        const desiredDist = e.type === 'archer' ? 330 : (e.type === 'spear' ? 98 : (e.type === 'boss' ? 105 : 78));
+
+        if (e.type === 'archer') {
+          if (dist > desiredDist + 45) {
+            e.vx = lerp(e.vx, dirToPlayer * e.speed, dt * 8);
+            e.walkPhase += dt * 7;
+          } else if (dist < 170) {
+            e.vx = lerp(e.vx, -dirToPlayer * e.speed * 0.9, dt * 8);
+            e.walkPhase += dt * 7;
+          } else {
+            e.vx *= Math.pow(0.01, dt);
+            if (e.attackCooldown <= 0 && e.x > worldMinX + 20 && e.x < worldMaxX - 20) {
+              e.state = 'windup';
+              e.stateTimer = 0.62;
+              e.attackCooldown = rand(1.6, 2.3);
+            }
+          }
+        } else {
+          if (dist > desiredDist) {
+            e.vx = lerp(e.vx, dirToPlayer * e.speed, dt * 8);
+            e.walkPhase += dt * (e.type === 'boss' ? 8 : 10);
+          } else {
+            e.vx *= Math.pow(0.01, dt);
+            if (e.attackCooldown <= 0) {
+              e.state = 'windup';
+              e.attackType = (e.type === 'boss' && Math.random() < 0.45) ? 'overhead' : 'normal';
+              e.comboLeft = e.type === 'boss' ? (Math.random() < 0.6 ? 2 : 1) : (e.type === 'ronin' && Math.random() < 0.5 ? 1 : 0);
+              e.stateTimer = e.type === 'boss' ? 0.48 : (e.type === 'spear' ? 0.46 : 0.42);
+              e.attackCooldown = rand(0.9, 1.5);
+            }
+          }
+        }
+      }
+
+      e.x = clamp(e.x + e.vx * dt, worldMinX - 60, worldMaxX + 60);
+      e.y = bridgeY;
+      e.scarf.update(e.x - e.facing * 6 * e.scale, e.y - 46 * e.scale, wind - e.vx * 0.4, -10, dt);
+    }
+    game.enemies = game.enemies.filter(e => !(e.state === 'dead' && e.stateTimer <= 0));
+
+    // --- UPDATE ARROWS (WITH MID-AIR DEFLECT & REFLECTION!) ---
+    for (const ar of game.arrows) {
+      ar.x += ar.vx * dt;
+      if (ar.x < -80 || ar.x > W + 80) { ar.dead = true; continue; }
+
+      if (!ar.reflected) {
+        // Check collision with player
+        if (Math.abs(ar.x - p.x) < 28 && Math.abs(ar.y - (p.y - 42)) < 36) {
+          if (p.parryWindow > 0 || p.state === 'attack') {
+            // REFLECT ARROW BACK AT 2.1x SPEED!
+            ar.reflected = true;
+            ar.vx = -ar.vx * 2.1;
+            game.parries++;
+            game.reflectedArrows++;
+            p.focus = Math.min(p.maxFocus, p.focus + 24);
+            addCombo(220);
+            sfx.playParry(true);
+            game.hitstop = 0.065;
+            game.invertFlash = 0.45;
+            spawnSparks(ar.x, ar.y, 20, true);
+            spawnKanji(ar.x, ar.y - 45, '返', 'REFLECTED!', '#d4a03c');
+          } else {
+            ar.dead = true;
+            handleIncomingHit(null, ar.vx > 0 ? 1 : -1, 1);
+          }
+        }
+      } else {
+        // Reflected arrow skewers enemies!
+        for (const e of game.enemies) {
+          if (e.state === 'dead') continue;
+          if (Math.abs(ar.x - e.x) < 30 * e.scale) {
+            ar.dead = true;
+            damageEnemy(e, 3, 60, ar.vx > 0 ? 1 : -1, true);
+            break;
+          }
+        }
+      }
+    }
+    game.arrows = game.arrows.filter(a => !a.dead);
+
+    updateVFX(dt);
+  }
+
+  function updateAmbient(dt, wind, actDef) {
+    // Fluttering Crimson Maple Leaves
+    while (game.leaves.length < 58) {
+      game.leaves.push({
+        x: rand(0, W + 160),
+        y: rand(-40, bridgeY + 30),
+        vx: wind * rand(0.5, 1.2),
+        vy: rand(22, 58),
+        rot: rand(0, TAU),
+        spin: rand(-3, 3),
+        size: rand(4.5, 9.5),
+        sway: rand(0, TAU),
+        color: actDef.leafColors[Math.floor(Math.random() * actDef.leafColors.length)]
+      });
+    }
+    for (const lf of game.leaves) {
+      lf.sway += dt * 3.4;
+      lf.vx = lerp(lf.vx, wind * 0.75 + Math.sin(lf.sway) * 28, dt * 1.8);
+      lf.vy = lerp(lf.vy, 36 + Math.cos(lf.sway * 0.8) * 14, dt * 1.5);
+      lf.x += lf.vx * dt;
+      lf.y += lf.vy * dt;
+      lf.rot += lf.spin * dt;
+      if (lf.y > bridgeY + 120 || lf.x < -80) {
+        lf.x = rand(W * 0.15, W + 180);
+        lf.y = rand(-60, -10);
+        lf.color = actDef.leafColors[Math.floor(Math.random() * actDef.leafColors.length)];
+      }
+    }
+
+    // Slanting Rain & Water Ripples
+    const targetRain = Math.floor(actDef.rain * 140);
+    while (game.raindrops.length < targetRain) {
+      game.raindrops.push({ x: rand(-100, W + 200), y: rand(-H, H), spd: rand(680, 960), len: rand(14, 28) });
+    }
+    if (game.raindrops.length > targetRain) game.raindrops.length = targetRain;
+    for (const r of game.raindrops) {
+      r.x += wind * 1.5 * dt;
+      r.y += r.spd * dt;
+      if (r.y > bridgeY + 180) {
+        if (Math.random() < 0.22) {
+          game.ripples.push({ x: r.x, y: rand(bridgeY + 40, H - 15), r: 2, maxR: rand(16, 34), alpha: 0.5 });
+        }
+        r.x = rand(-80, W + 220);
+        r.y = rand(-120, -10);
+      }
+    }
+    // Distant Sumi-e gliding cranes
+    for (const cr of cranes) {
+      cr.x -= cr.spd * dt;
+      cr.flap += dt * 4.4;
+      if (cr.x < -60) {
+        cr.x = W + rand(40, 180);
+        cr.y = rand(H * 0.14, bridgeY * 0.56);
+      }
+    }
+
+    // Gentle river ripples even without rain
+    if (Math.random() < dt * 2.4) {
+      game.ripples.push({ x: rand(40, W - 40), y: rand(bridgeY + 42, H - 20), r: 2, maxR: rand(20, 44), alpha: 0.35 });
+    }
+    for (const rp of game.ripples) {
+      rp.r += dt * 28;
+      rp.alpha -= dt * 0.42;
+    }
+    game.ripples = game.ripples.filter(rp => rp.alpha > 0.02);
+
+    // Rising Paper-Lantern Golden Embers
+    const targetEmbers = Math.floor(actDef.embers * 40);
+    while (game.embers.length < targetEmbers) {
+      game.embers.push({ x: rand(0, W), y: rand(bridgeY - 80, H), vx: rand(-18, 18), vy: rand(-22, -62), r: rand(1.4, 3.2), phase: rand(0, TAU) });
+    }
+    if (game.embers.length > targetEmbers) game.embers.length = targetEmbers;
+    for (const em of game.embers) {
+      em.phase += dt * 4;
+      em.x += (em.vx + Math.sin(em.phase) * 18 + wind * 0.15) * dt;
+      em.y += em.vy * dt;
+      if (em.y < -20) { em.y = H + 10; em.x = rand(0, W); }
+    }
+  }
+
+  function updateVFX(dt) {
+    for (const s of game.slashArcs) s.life -= dt;
+    game.slashArcs = game.slashArcs.filter(s => s.life > 0);
+
+    for (const c of game.inkCuts) c.life -= dt;
+    game.inkCuts = game.inkCuts.filter(c => c.life > 0);
+
+    for (const sp of game.sparks) {
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 680 * dt;
+      sp.life -= dt;
+    }
+    game.sparks = game.sparks.filter(sp => sp.life > 0);
+
+    for (const d of game.inkDrops) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vy += 760 * dt;
+      d.life -= dt;
+    }
+    game.inkDrops = game.inkDrops.filter(d => d.life > 0);
+
+    for (const k of game.kanjiPops) {
+      k.y += k.vy * dt;
+      k.vy *= Math.pow(0.15, dt);
+      k.scale = lerp(k.scale, 1.0, clamp(dt * 12, 0, 1));
+      k.life -= dt;
+    }
+    game.kanjiPops = game.kanjiPops.filter(k => k.life > 0);
+
+    for (const a of game.afterimages) a.alpha -= dt * 1.9;
+    game.afterimages = game.afterimages.filter(a => a.alpha > 0.02);
+
+    for (const b of game.stuckBlades) b.wobble *= Math.pow(0.02, dt);
+  }
+
+  // =========================================================================
+  // 9. UKIYO-E INK-WASH & WATERCOLOR RENDERING ENGINE
+  // =========================================================================
+
+  // Draw a traditional curved Japanese Torii Gate silhouette in the misty distance
+  function drawToriiGate(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = color;
+    // Two slightly inward-leaning pillars
+    ctx.fillRect(-38, -90, 9, 92);
+    ctx.fillRect(29, -90, 9, 92);
+    // Lower tie beam (nuki)
+    ctx.fillRect(-48, -72, 96, 7);
+    // Curved upper lintel (kasagi)
+    ctx.beginPath();
+    ctx.moveTo(-60, -96);
+    ctx.quadraticCurveTo(0, -84, 60, -96);
+    ctx.lineTo(54, -84);
+    ctx.quadraticCurveTo(0, -76, -54, -84);
+    ctx.closePath();
+    ctx.fill();
+    // Center tablet
+    ctx.fillRect(-4, -84, 8, 14);
+    ctx.restore();
+  }
+
+  // Draw a pre-baked Hiroshige-style Sumi-e Japanese Maple Tree with gentle wind sway!
+  function drawMapleTree(ctx, baseX, baseY, side, actId) {
+    const pair = treeCache[actId];
+    if (!pair) return;
+    const img = side > 0 ? pair[0] : pair[1];
+    const sway = Math.sin(game.time * 1.15 + side) * 0.018;
+    ctx.save();
+    ctx.translate(baseX, baseY);
+    ctx.scale(side, 1);
+    ctx.rotate(sway);
+    ctx.drawImage(img, -28, -452, 460, 480);
+    ctx.restore();
+  }
+
+  // Draw a traditional carved Stone Temple Lantern (Tōrō) glowing warmly on the bridge!
+  function drawStoneLantern(ctx, x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Warm flickering firelight halo
+    const flick = 0.88 + Math.sin(game.time * 11 + x) * 0.12;
+    const glow = ctx.createRadialGradient(0, -68, 2, 0, -68, 64 * flick);
+    glow.addColorStop(0, 'rgba(255, 210, 110, 0.52)');
+    glow.addColorStop(0.45, 'rgba(235, 118, 42, 0.18)');
+    glow.addColorStop(1, 'rgba(235, 118, 42, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -68, 64 * flick, 0, TAU);
+    ctx.fill();
+
+    // Stone pedestal & column
+    ctx.fillStyle = '#221e1d';
+    ctx.fillRect(-13, -10, 26, 10);
+    ctx.fillRect(-5, -56, 10, 48);
+    ctx.fillRect(-12, -58, 24, 5);
+
+    // Firebox window
+    ctx.fillStyle = '#ffcf6b';
+    ctx.fillRect(-7, -76, 14, 18);
+    ctx.strokeStyle = '#1b1817';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(-8, -76, 16, 18);
+    ctx.beginPath(); ctx.moveTo(0, -76); ctx.lineTo(0, -58); ctx.stroke();
+
+    // Curved pagoda roof cap
+    ctx.fillStyle = '#1d1918';
+    ctx.beginPath();
+    ctx.moveTo(-20, -75);
+    ctx.quadraticCurveTo(0, -90, 20, -75);
+    ctx.lineTo(14, -74);
+    ctx.lineTo(-14, -74);
+    ctx.closePath();
+    ctx.fill();
+    // Lotus finial
+    ctx.beginPath(); ctx.arc(0, -87, 3.5, 0, TAU); ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Draw an Articulated Ukiyo-e Samurai / Ronin / Enemy Fighter!
+  function drawFighter(ctx, f, isPlayer, ghostAlpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = ghostAlpha;
+
+    const sc = isPlayer ? 1.32 : f.scale * 1.24;
+    const x = f.x, y = f.y;
+    const dir = f.facing;
+
+    // Ground contact ink shadow on bridge planks
+    ctx.fillStyle = 'rgba(10, 8, 7, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 26 * sc, 5.5 * sc, 0, 0, TAU);
+    ctx.fill();
+
+    // Verlet Physics Flowing Scarf & Haori Cape (drawn behind torso!)
+    if (ghostAlpha >= 0.99 && f.scarf) {
+      const scarfCol = isPlayer
+        ? '#c62828'
+        : (f.type === 'boss' ? '#b71c1c' : (f.type === 'ronin' ? '#3d4f6e' : '#635347'));
+      f.scarf.draw(ctx, scarfCol, 6.2 * sc, 1.8 * sc);
+      if (isPlayer && f.cape) {
+        f.cape.draw(ctx, '#1b1817', 13 * sc, 6 * sc);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir * sc, sc);
+
+    // Dynamic posture lean & crouch based on state
+    let lean = 0.08;
+    let crouch = 0;
+    if (f.state === 'run' || f.state === 'approach') {
+      lean = 0.22;
+      crouch = Math.abs(Math.sin(f.walkPhase)) * 3;
+    } else if (f.state === 'dash' || f.state === 'iai') {
+      lean = 0.42;
+      crouch = 9;
+    } else if (f.state === 'windup') {
+      lean = -0.18;
+      crouch = 6;
+    } else if (f.state === 'strike' || f.state === 'attack') {
+      lean = 0.34;
+      crouch = 7;
+    } else if (f.state === 'stagger') {
+      lean = -0.28 + Math.sin(game.time * 24) * 0.04;
+      crouch = 11;
+    } else if (f.state === 'dead') {
+      ctx.rotate(-1.35 * (1 - clamp(f.stateTimer / 0.9, 0, 1)));
+      ctx.translate(0, 10 * (1 - clamp(f.stateTimer / 0.9, 0, 1)));
+    }
+
+    // Iaijutsu charging crouch pose for player!
+    const chargingIai = isPlayer && input.attackHeld && input.attackHoldTime > 0.14 && f.state !== 'dash' && f.state !== 'dead';
+    if (chargingIai) {
+      lean = 0.32;
+      crouch = 11;
+    }
+
+    const hitFlash = (!isPlayer && f.flash > 0) || (isPlayer && f.state === 'hurt');
+    const inkBody = hitFlash ? '#f5efe0' : (isPlayer ? '#141211' : (f.type === 'boss' ? '#120b0c' : '#1f1c1c'));
+    const accent = isPlayer ? '#c62828' : (f.type === 'boss' ? '#d4a03c' : (f.type === 'ronin' ? '#4a648c' : '#786250'));
+
+    // --- 1. Articulated Hakama Legs ---
+    const stride = (f.state === 'run' || f.state === 'approach') ? Math.sin(f.walkPhase) * 14 : (f.state === 'attack' || f.state === 'strike' ? 15 : 6);
+    const hipY = -28 + crouch;
+    ctx.strokeStyle = inkBody;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 8.5;
+    // Back leg
+    ctx.beginPath();
+    ctx.moveTo(-4, hipY);
+    ctx.quadraticCurveTo(-stride * 0.6 - 4, -14, -stride - 6, -2);
+    ctx.stroke();
+    // Front leg
+    ctx.beginPath();
+    ctx.moveTo(4, hipY);
+    ctx.quadraticCurveTo(stride * 0.6 + 6, -14, stride + 7, -2);
+    ctx.stroke();
+
+    // Pleated Hakama skirt silhouette
+    ctx.fillStyle = inkBody;
+    ctx.beginPath();
+    ctx.moveTo(-10, hipY - 4);
+    ctx.lineTo(10, hipY - 4);
+    ctx.lineTo(15 + stride * 0.4, -9);
+    ctx.lineTo(-14 - stride * 0.4, -9);
+    ctx.closePath();
+    ctx.fill();
+
+    // --- 2. Torso, Sash (Obi) & Samurai Armor ---
+    ctx.save();
+    ctx.translate(0, hipY - 2);
+    ctx.rotate(lean);
+
+    // Torso kimono with crisp warm-ivory rim light so silhouette pops off dark railings!
+    ctx.fillStyle = inkBody;
+    ctx.beginPath();
+    ctx.moveTo(-10, 2);
+    ctx.lineTo(10, 2);
+    ctx.lineTo(12, -25);
+    ctx.lineTo(-11, -25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 232, 206, 0.34)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(10, 1);
+    ctx.lineTo(12, -25);
+    ctx.stroke();
+
+    // Obi waist sash
+    ctx.fillStyle = accent;
+    ctx.fillRect(-10.5, -5, 21, 5.5);
+
+    // Boss & Elite shoulder sode armor plates
+    if (f.type === 'boss' || f.type === 'ronin') {
+      ctx.fillStyle = f.type === 'boss' ? '#2c1113' : '#262b36';
+      ctx.strokeStyle = '#d4a03c';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(-15, -24, 9, 13);
+      ctx.strokeRect(-15, -24, 9, 13);
+    }
+
+    // --- 3. Head & Traditional Conical Kasa Hat / Horned Kabuto Helmet ---
+    ctx.fillStyle = inkBody;
+    ctx.beginPath();
+    ctx.arc(1, -33, 7.5, 0, TAU);
+    ctx.fill();
+
+    if (isPlayer) {
+      // Iconic wide woven bamboo Ronin Kasa Hat!
+      ctx.fillStyle = '#241c15';
+      ctx.beginPath();
+      ctx.moveTo(-25, -34);
+      ctx.quadraticCurveTo(1, -49, 27, -34);
+      ctx.quadraticCurveTo(1, -31, -25, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#b5935a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    } else if (f.type === 'boss') {
+      // Kurogane Iron Shogun's Crescent-Horned Kabuto Helmet!
+      ctx.fillStyle = '#1b1113';
+      ctx.beginPath();
+      ctx.arc(0, -35, 10, Math.PI, 0);
+      ctx.lineTo(13, -30);
+      ctx.lineTo(-14, -30);
+      ctx.closePath();
+      ctx.fill();
+      // Gleaming gold crescent kuwagata horns!
+      ctx.strokeStyle = '#f2c14e';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(2, -41);
+      ctx.quadraticCurveTo(16, -54, 10, -64);
+      ctx.moveTo(2, -41);
+      ctx.quadraticCurveTo(-12, -52, -8, -62);
+      ctx.stroke();
+      // Glowing crimson oni-mask eyes
+      ctx.fillStyle = '#ff3d2e';
+      ctx.fillRect(4, -34, 3.5, 1.8);
+    } else if (f.type === 'ronin') {
+      // Dark lacquered jingasa war hat
+      ctx.fillStyle = '#1d222b';
+      ctx.beginPath();
+      ctx.moveTo(-20, -34);
+      ctx.quadraticCurveTo(1, -46, 22, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#6c82a3';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      // Ashigaru conical war hat (jingasa)
+      ctx.fillStyle = '#2c2521';
+      ctx.beginPath();
+      ctx.moveTo(-16, -34);
+      ctx.lineTo(1, -45);
+      ctx.lineTo(18, -34);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // --- 4. Weapon & Combat Pose ---
+    drawFighterWeapon(ctx, f, isPlayer, chargingIai);
+
+    ctx.restore(); // end torso
+    ctx.restore(); // end fighter transform
+
+    // --- 5. Minimalist Enemy Posture & Vitality Bar (only when engaged!) ---
+    if (!isPlayer && f.state !== 'dead' && f.type !== 'boss' && (f.hp < f.maxHp || f.posture > 0)) {
+      const bw = 38 * sc;
+      const bx = x - bw * 0.5;
+      const by = y - 84 * sc;
+      ctx.fillStyle = 'rgba(20, 17, 15, 0.72)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
+      // Crimson vitality
+      ctx.fillStyle = '#c62828';
+      ctx.fillRect(bx, by, bw * (f.hp / f.maxHp), 3);
+      // Golden posture gauge
+      ctx.fillStyle = f.state === 'stagger' ? '#ffeb3b' : '#d4a03c';
+      ctx.fillRect(bx, by + 4, bw * (f.posture / f.maxPosture), 2.5);
+    }
+
+    // Telegraphed Steel Glint Cross-Star during enemy Windup (Crisp Parry Readability!)
+    if (!isPlayer && f.state === 'windup') {
+      const glintX = x + dir * 24 * sc;
+      const glintY = y - 54 * sc;
+      const pulse = 0.7 + Math.sin(game.time * 42) * 0.3;
+      const r = (f.attackType === 'overhead' ? 22 : 16) * pulse;
+      ctx.save();
+      ctx.translate(glintX, glintY);
+      ctx.fillStyle = f.attackType === 'overhead' ? '#ff3d2e' : '#ffe082';
+      drawFourPointStar(ctx, 0, 0, r);
+      ctx.fillStyle = '#ffffff';
+      drawFourPointStar(ctx, 0, 0, r * 0.48);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawFighterWeapon(ctx, f, isPlayer, chargingIai) {
+    // Player Iaijutsu hip-sheathed glint
+    if (isPlayer && chargingIai) {
+      // Sheathed katana held taut at hip
+      ctx.strokeStyle = '#181412';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(14, -4); ctx.stroke();
+      // Gleaming gold glint on tsuba when fully charged!
+      if (input.attackHoldTime >= 0.34) {
+        ctx.save();
+        ctx.translate(10, -4);
+        ctx.fillStyle = '#ffe58f';
+        drawFourPointStar(ctx, 0, 0, 14 + Math.sin(game.time * 32) * 3);
+        ctx.fillStyle = '#ffffff';
+        drawFourPointStar(ctx, 0, 0, 6);
+        ctx.restore();
+      }
+      return;
+    }
+
+    // Archer Yumi Longbow
+    if (!isPlayer && f.type === 'archer') {
+      ctx.save();
+      ctx.translate(10, -18);
+      ctx.strokeStyle = '#3b2618';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-6, 0, 26, -1.1, 1.1);
+      ctx.stroke();
+      // Bowstring
+      const pull = f.state === 'windup' ? -12 : 0;
+      ctx.strokeStyle = 'rgba(235, 226, 206, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(6, -23);
+      ctx.lineTo(6 + pull, 0);
+      ctx.lineTo(6, 23);
+      ctx.stroke();
+      // Nocked arrow during windup
+      if (f.state === 'windup') {
+        ctx.strokeStyle = '#f5e6c8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(6 + pull, 0); ctx.lineTo(28, 0); ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Ashigaru Yari Spear
+    if (!isPlayer && f.type === 'spear') {
+      ctx.save();
+      ctx.translate(6, -16);
+      const ang = f.state === 'windup' ? -0.22 : (f.state === 'strike' ? 0.04 : -0.45);
+      const thrust = f.state === 'strike' ? 24 : (f.state === 'windup' ? -12 : 0);
+      ctx.rotate(ang);
+      ctx.translate(thrust, 0);
+      ctx.strokeStyle = '#362318';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(54, 0); ctx.stroke();
+      // Gleaming steel spearhead
+      ctx.fillStyle = '#e8eef5';
+      ctx.beginPath();
+      ctx.moveTo(54, -3.5); ctx.lineTo(74, 0); ctx.lineTo(54, 3.5); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Katana / Odachi (Player, Ronin, Kurogane Boss)
+    ctx.save();
+    ctx.translate(8, -18);
+    let swAng = -0.55;
+    if (f.state === 'parry') swAng = -1.25;
+    else if (f.state === 'windup') swAng = f.attackType === 'overhead' ? -2.35 : -1.85;
+    else if (f.state === 'attack' || f.state === 'strike') swAng = 0.72;
+    else if (f.state === 'iai') swAng = 0.22;
+    else if (f.state === 'stagger') swAng = 1.1;
+
+    ctx.rotate(swAng);
+    const bladeLen = (!isPlayer && f.type === 'boss') ? 68 : 50;
+
+    // Wrapped hilt (tsuka) & gold tsuba guard
+    ctx.strokeStyle = '#1b1412';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(0, 0); ctx.stroke();
+    ctx.fillStyle = '#d4a03c';
+    ctx.fillRect(-1.5, -5, 3, 10);
+
+    // Razor-pointed curved Katana / Odachi steel blade polygon (authentic kissaki tip!)
+    const baseW = (!isPlayer && f.type === 'boss') ? 3.8 : 2.6;
+    ctx.beginPath();
+    ctx.moveTo(1, -baseW * 0.55);
+    ctx.quadraticCurveTo(bladeLen * 0.55, -3.2, bladeLen, -4.8); // sharp kissaki needle point
+    ctx.quadraticCurveTo(bladeLen * 0.55, -0.4, 1, baseW * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = '#f4f7fb';
+    ctx.fill();
+
+    // Subtle dark mune back-edge spine
+    ctx.strokeStyle = '#3a424d';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(1, baseW * 0.5);
+    ctx.quadraticCurveTo(bladeLen * 0.55, -0.6, bladeLen - 1, -4.6);
+    ctx.stroke();
+
+    // Parry steel glint aura when player is actively deflecting
+    if (isPlayer && f.parryWindow > 0) {
+      ctx.strokeStyle = 'rgba(255, 232, 156, 0.88)';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.quadraticCurveTo(bladeLen * 0.55, -2.5, bladeLen, -4.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFourPointStar(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
+  }
+
+  // Draw authentic 5-lobed Japanese Maple Leaf!
+  function drawMapleLeaf(ctx, lf) {
+    ctx.save();
+    ctx.translate(lf.x, lf.y);
+    ctx.rotate(lf.rot);
+    const s = lf.size;
+    ctx.fillStyle = lf.color;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.4);
+    ctx.lineTo(-s * 0.85, s * 0.15);
+    ctx.lineTo(-s * 0.35, -s * 0.05);
+    ctx.lineTo(-s * 0.65, -s * 0.65);
+    ctx.lineTo(-s * 0.15, -s * 0.35);
+    ctx.lineTo(0, -s);
+    ctx.lineTo(s * 0.15, -s * 0.35);
+    ctx.lineTo(s * 0.65, -s * 0.65);
+    ctx.lineTo(s * 0.35, -s * 0.05);
+    ctx.lineTo(s * 0.85, s * 0.15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 10. MASTER UKIYO-E COMPOSITOR
+  // =========================================================================
+  function render() {
+    const pal = ACTS[game.act];
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.translate(game.shakeX, game.shakeY);
+
+    // --- 1. SKY GRADIENT & MASSIVE SUN / MOON ---
+    const skyG = ctx.createLinearGradient(0, 0, 0, bridgeY);
+    skyG.addColorStop(0.0, pal.skyTop);
+    skyG.addColorStop(0.58, pal.skyMid);
+    skyG.addColorStop(1.0, pal.skyBot);
+    ctx.fillStyle = skyG;
+    ctx.fillRect(-30, -30, W + 60, bridgeY + 40);
+
+    // Sun / Blood Eclipse / Silver Moon (positioned cleanly beneath Title wordmark & framing combat!)
+    const sunX = W * 0.50;
+    const sunY = bridgeY * 0.54;
+    const sunR = Math.min(W, H) * (game.act === 3 ? 0.165 : 0.136);
+
+    const sunHalo = ctx.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 2.5);
+    sunHalo.addColorStop(0, pal.sunGlow);
+    sunHalo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sunHalo;
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 2.5, 0, TAU); ctx.fill();
+
+    ctx.fillStyle = pal.sunColor;
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, TAU); ctx.fill();
+    // Subtle ukiyo-e woodblock paper band streaks across sun disc
+    ctx.save();
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, TAU); ctx.clip();
+    ctx.fillStyle = 'rgba(255, 240, 210, 0.07)';
+    ctx.fillRect(sunX - sunR, sunY + sunR * 0.25, sunR * 2, sunR * 0.16);
+    ctx.fillRect(sunX - sunR, sunY + sunR * 0.52, sunR * 2, sunR * 0.10);
+    ctx.restore();
+    // Act III Eclipse dark umbra core!
+    if (game.act === 3) {
+      ctx.fillStyle = '#1b090b';
+      ctx.beginPath(); ctx.arc(sunX + 8, sunY - 4, sunR * 0.84, 0, TAU); ctx.fill();
+    }
+
+    // Gliding Distant Sumi-e Cranes across the sky!
+    ctx.save();
+    ctx.strokeStyle = game.act === 1 ? 'rgba(32, 24, 22, 0.62)' : 'rgba(235, 226, 206, 0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (const cr of cranes) {
+      const wing = Math.sin(cr.flap) * 5.5 * cr.scale;
+      const w = 11 * cr.scale;
+      ctx.beginPath();
+      ctx.moveTo(cr.x - w, cr.y - wing);
+      ctx.quadraticCurveTo(cr.x - w * 0.4, cr.y - 3 * cr.scale, cr.x, cr.y);
+      ctx.quadraticCurveTo(cr.x + w * 0.4, cr.y - 3 * cr.scale, cr.x + w, cr.y - wing * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- 2. LAYERED SUMI-E CRAGGY ALPINE RIDGES & MOUNT FUJI SILHOUETTE ---
+    drawCraggyMountainRange(ctx, bridgeY - 96, 128, 1.0, pal.mtnFar, pal.skyBot, true);
+    // Mist band 1
+    const m1 = ctx.createLinearGradient(0, bridgeY - 175, 0, bridgeY - 50);
+    m1.addColorStop(0, 'rgba(0,0,0,0)');
+    m1.addColorStop(0.55, pal.mist);
+    m1.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = m1;
+    ctx.fillRect(0, bridgeY - 175, W, 125);
+
+    drawCraggyMountainRange(ctx, bridgeY - 56, 84, 2.3, pal.mtnMid, pal.mist, false);
+    // Distant sacred Torii gate nestled on the misty far shore!
+    drawToriiGate(ctx, W * 0.76, bridgeY - 42, 0.68, pal.mtnNear);
+    drawCraggyMountainRange(ctx, bridgeY - 22, 46, 4.7, pal.mtnNear, pal.waterTop, false);
+
+    // Drifting low valley mist over water
+    ctx.fillStyle = pal.mist;
+    ctx.fillRect(0, bridgeY - 26, W, 38);
+
+    // --- 3. REFLECTIVE RIVER WATER BELOW THE BRIDGE ---
+    const watG = ctx.createLinearGradient(0, bridgeY, 0, H);
+    watG.addColorStop(0, pal.waterTop);
+    watG.addColorStop(0.6, pal.waterBot);
+    watG.addColorStop(1, '#090808');
+    ctx.fillStyle = watG;
+    ctx.fillRect(-30, bridgeY, W + 60, H - bridgeY + 40);
+
+    // Shimmering vertical sun/moon + stone-lantern firelight reflections in the river!
+    ctx.save();
+    for (let y = bridgeY + 26; y < H; y += 4.5) {
+      const f = (y - bridgeY) / (H - bridgeY);
+      const waveW = sunR * (0.9 - f * 0.32) + Math.sin(game.time * 2.8 + y * 0.14) * 24;
+      const offsetX = Math.sin(game.time * 2.2 + y * 0.18) * 14;
+      ctx.fillStyle = pal.sunColor;
+      ctx.globalAlpha = 0.28 * (1 - f * 0.6);
+      ctx.fillRect(sunX - waveW * 0.5 + offsetX, y, waveW, 2.4);
+
+      // Warm flickering golden reflection columns beneath both stone bridge lanterns!
+      for (const lx of [worldMinX + 44, worldMaxX - 44]) {
+        const lw = (22 - f * 12) + Math.sin(game.time * 5 + y * 0.22) * 5;
+        ctx.fillStyle = '#ffbe55';
+        ctx.globalAlpha = 0.22 * (1 - f * 0.75);
+        ctx.fillRect(lx - lw * 0.5 + Math.sin(game.time * 3 + y * 0.2) * 4, y, lw, 2.2);
+      }
+
+      // Soft crimson foliage reflection bands at water edges
+      const edgeW = 190 * (1 - f * 0.45);
+      ctx.fillStyle = pal.leafColors[0];
+      ctx.globalAlpha = 0.10 * (1 - f * 0.7);
+      ctx.fillRect(0, y, edgeW + Math.sin(game.time * 1.8 + y * 0.15) * 16, 2.6);
+      ctx.fillRect(W - edgeW + Math.cos(game.time * 1.8 + y * 0.15) * 16, y, edgeW, 2.6);
+    }
+    ctx.restore();
+
+    // Subtle mirrored water reflections of fighters above!
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, bridgeY + 22, W, H - bridgeY);
+    ctx.clip();
+    const drawWaterRefl = (fx, fy, sc) => {
+      for (let row = 0; row < 12; row++) {
+        const ry = bridgeY + 28 + row * 7;
+        const rw = (22 - row * 1.1) * sc;
+        const rx = fx + Math.sin(game.time * 4.2 + row * 0.9) * (4 + row * 0.5);
+        ctx.fillStyle = 'rgba(8, 6, 6, 0.26)';
+        ctx.fillRect(rx - rw * 0.5, ry, rw, 4);
+      }
+    };
+    if (game.player) drawWaterRefl(game.player.x, game.player.y, 1.25);
+    for (const e of game.enemies) if (e.state !== 'dead') drawWaterRefl(e.x, e.y, e.scale * 1.15);
+    ctx.restore();
+
+    // Animated horizontal water ripples
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235, 226, 206, 0.28)';
+    ctx.lineWidth = 1;
+    for (const rp of game.ripples) {
+      ctx.globalAlpha = rp.alpha;
+      ctx.beginPath();
+      ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.22, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- 4. FRAMING HIROSHIGE SUMI-E JAPANESE MAPLE TREES ---
+    drawMapleTree(ctx, 0, bridgeY + 22, 1, game.act);
+    drawMapleTree(ctx, W, bridgeY + 22, -1, game.act);
+
+    // --- 5. WEATHERED LACQUERED TEMPLE BRIDGE ---
+    drawTempleBridge(ctx, pal);
+
+    // Glowing Stone Lanterns on bridge ends
+    drawStoneLantern(ctx, worldMinX + 44, bridgeY, 0.92);
+    drawStoneLantern(ctx, worldMaxX - 44, bridgeY, 0.92);
+
+    // Stuck fallen katana blades quivering in the wooden planks!
+    for (const b of game.stuckBlades) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle + Math.sin(game.time * 48) * b.wobble * 0.16);
+      ctx.strokeStyle = '#d8dee8';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -32); ctx.stroke();
+      ctx.fillStyle = '#b58932';
+      ctx.fillRect(-4, -32, 8, 2.5);
+      ctx.strokeStyle = '#181412';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(0, -44); ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- 6. FIGHTERS, AFTERIMAGES, ARROWS & COMBAT VFX ---
+    // Dash & Iaijutsu ink afterimages
+    for (const a of game.afterimages) {
+      drawFighter(ctx, { x: a.x, y: a.y, facing: a.facing, state: a.pose, walkPhase: 0 }, true, a.alpha);
+    }
+
+    // Enemies
+    for (const e of game.enemies) {
+      drawFighter(ctx, e, false, e.state === 'dead' ? clamp(e.stateTimer / 0.9, 0, 1) : 1);
+    }
+
+    // Player Ronin
+    if (game.player) {
+      drawFighter(ctx, game.player, true, 1);
+    }
+
+    // Flying & Reflected Arrows
+    for (const ar of game.arrows) {
+      ctx.save();
+      ctx.translate(ar.x, ar.y);
+      const dir = ar.vx >= 0 ? 1 : -1;
+      // Luminous wind/reflection streak
+      const lg = ctx.createLinearGradient(-dir * 52, 0, 0, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,0)');
+      lg.addColorStop(1, ar.reflected ? 'rgba(255, 212, 92, 0.9)' : 'rgba(235, 226, 206, 0.55)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = ar.reflected ? 3.5 : 2;
+      ctx.beginPath(); ctx.moveTo(-dir * 52, 0); ctx.lineTo(0, 0); ctx.stroke();
+
+      // Arrow shaft & crimson fletching
+      ctx.strokeStyle = ar.reflected ? '#ffe89c' : '#f2e8d5';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-dir * 22, 0); ctx.lineTo(dir * 12, 0); ctx.stroke();
+      ctx.fillStyle = '#c62828';
+      ctx.fillRect(-dir * 22, -2.5, dir * 6, 5);
+      ctx.restore();
+    }
+
+    // Tapered Sumi-e Calligraphy Crescent Sword Slash Arcs (true needle-sharp brush geometry!)
+    for (const s of game.slashArcs) {
+      const f = s.life / s.maxLife;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(s.facing, 1);
+      ctx.globalAlpha = f;
+      const r = s.style === 2 ? 92 : 76;
+      const a0 = s.style === 1 ? -1.45 : -1.65;
+      const a1 = s.style === 1 ? 0.95 : 1.15;
+      const segs = 20;
+
+      // Build variable-width crescent brush polygon (thick dry-brush middle, needle-sharp tips!)
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const a = lerp(a0, a1, t);
+        const w = Math.sin(t * Math.PI) * 18 * f;
+        const px = -12 + Math.cos(a) * (r + w);
+        const py = Math.sin(a) * (r + w);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const t = i / segs;
+        const a = lerp(a0, a1, t);
+        const w = Math.sin(t * Math.PI) * 5 * f;
+        const px = -12 + Math.cos(a) * (r - w);
+        const py = Math.sin(a) * (r - w);
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = s.crimson ? '#a61c1c' : '#120f0e';
+      ctx.fill();
+
+      // Razor-sharp inner steel highlight whisper
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const a = lerp(a0 + 0.12, a1 - 0.12, t);
+        const w = Math.sin(t * Math.PI) * 4.5 * f;
+        const px = -10 + Math.cos(a) * (r + 5 + w);
+        const py = Math.sin(a) * (r + 5 + w);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const t = i / segs;
+        const a = lerp(a0 + 0.12, a1 - 0.12, t);
+        const px = -10 + Math.cos(a) * (r + 3);
+        const py = Math.sin(a) * (r + 3);
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = s.crimson ? '#ffe08a' : '#f7f2e8';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Screen-Cleaving Tapered Sumi-e Calligraphy Iaijutsu Ribbons (needle-sharp curved ink slash!)
+    for (const c of game.inkCuts) {
+      const f = c.life / c.maxLife;
+      const dx = c.x1 - c.x0, dy = c.y1 - c.y0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const segs = 24;
+
+      ctx.save();
+      ctx.globalAlpha = f;
+
+      // Helper tracing a razor-tapered curved calligraphy ribbon
+      const traceTaperedSlash = (maxHalfW, archY, fill) => {
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const bx = lerp(c.x0, c.x1, t);
+          const by = lerp(c.y0, c.y1, t) - Math.sin(t * Math.PI) * archY;
+          const w = Math.pow(Math.sin(t * Math.PI), 0.72) * maxHalfW * f;
+          const px = bx + nx * w, py = by + ny * w;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const t = i / segs;
+          const bx = lerp(c.x0, c.x1, t);
+          const by = lerp(c.y0, c.y1, t) - Math.sin(t * Math.PI) * archY;
+          const w = Math.pow(Math.sin(t * Math.PI), 0.72) * maxHalfW * f;
+          ctx.lineTo(bx - nx * w, by - ny * w);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      };
+
+      // Bold black sumi-e ink outer wash + dry-brush whisker
+      traceTaperedSlash(15, 16, '#120d0c');
+      traceTaperedSlash(6.5, 12, '#c62828');
+      traceTaperedSlash(2.0, 12, '#fff5db');
+
+      // Secondary dry-brush hair-streak above the main cut
+      ctx.strokeStyle = 'rgba(18, 13, 12, 0.7)';
+      ctx.lineWidth = 1.6 * f;
+      ctx.beginPath();
+      ctx.moveTo(c.x0 + dx * 0.12, c.y0 - 16);
+      ctx.quadraticCurveTo((c.x0 + c.x1) * 0.5, (c.y0 + c.y1) * 0.5 - 32, c.x1 - dx * 0.08, c.y1 - 8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Ink Splatter Drops & Steel Sparks
+    for (const d of game.inkDrops) {
+      ctx.save();
+      ctx.globalAlpha = clamp(d.life / d.maxLife, 0, 1);
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r * (0.4 + 0.6 * (d.life / d.maxLife)), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const sp of game.sparks) {
+      ctx.save();
+      ctx.globalAlpha = clamp(sp.life / sp.maxLife, 0, 1);
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = sp.size;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(sp.x - sp.vx * 0.032, sp.y - sp.vy * 0.032);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- 7. FOREGROUND LEAVES, RAIN & EMBERS ---
+    for (const lf of game.leaves) drawMapleLeaf(ctx, lf);
+
+    if (game.raindrops.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(220, 232, 242, 0.36)';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      for (const r of game.raindrops) {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x + game.windBase * 0.035, r.y + r.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const em of game.embers) {
+      ctx.save();
+      ctx.fillStyle = '#ffbe4f';
+      ctx.globalAlpha = 0.65 + Math.sin(em.phase) * 0.3;
+      ctx.beginPath(); ctx.arc(em.x, em.y, em.r, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating Brushed Kanji Callouts ('弾', '破', '斬', '返', '居合')
+    for (const k of game.kanjiPops) {
+      const a = clamp(k.life / k.maxLife, 0, 1);
+      ctx.save();
+      ctx.translate(k.x, k.y);
+      ctx.scale(k.scale, k.scale);
+      ctx.globalAlpha = a;
+      ctx.font = '700 32px "Georgia", serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(235, 226, 206, 0.85)';
+      ctx.fillText(k.char, 1.5, 1.5);
+      ctx.fillStyle = k.color;
+      ctx.fillText(k.char, 0, 0);
+      ctx.font = '600 9px "SF Mono", monospace';
+      ctx.fillStyle = '#181412';
+      ctx.fillText(k.sub, 0, 15);
+      ctx.restore();
+    }
+
+    // --- 8. SHEET LIGHTNING & CRISP ANIME/WOODBLOCK CLASH FLASH ---
+    if (game.lightning > 0.02) {
+      ctx.fillStyle = `rgba(235, 244, 255, ${game.lightning * 0.32})`;
+      ctx.fillRect(-30, -30, W + 60, H + 60);
+    }
+    if (game.invertFlash > 0.48) {
+      // Razor-brief 2-frame stark high-contrast woodblock inversion snap (never muddy 50% gray!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'difference';
+      ctx.fillStyle = 'rgba(248, 242, 228, 0.96)';
+      ctx.fillRect(-30, -30, W + 60, H + 60);
+      ctx.restore();
+    } else if (game.invertFlash > 0.04) {
+      // Warm crisp golden-ivory radial after-glow
+      const f = game.invertFlash / 0.48;
+      ctx.fillStyle = `rgba(255, 236, 198, ${f * 0.22})`;
+      ctx.fillRect(-30, -30, W + 60, H + 60);
+    }
+
+    // --- 9. WASHI PAPER GRAIN OVERLAY & VIGNETTE ---
+    if (washiTile) {
+      ctx.save();
+      ctx.fillStyle = ctx.createPattern(washiTile, 'repeat');
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.36, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(14, 11, 9, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // --- 10. IN-GAME WOODBLOCK HUD ---
+    if (game.mode === 'playing') {
+      renderHUD(ctx);
+    }
+
+    ctx.restore();
+  }
+
+  function drawCraggyMountainRange(ctx, baseY, amp, seed, topCol, botCol, includeFuji) {
+    const mg = ctx.createLinearGradient(0, baseY - amp, 0, bridgeY + 10);
+    mg.addColorStop(0.0, topCol);
+    mg.addColorStop(0.75, topCol);
+    mg.addColorStop(1.0, botCol);
+    ctx.fillStyle = mg;
+
+    ctx.beginPath();
+    ctx.moveTo(-30, bridgeY + 20);
+    for (let x = -30; x <= W + 40; x += 12) {
+      const u = x / W;
+      // Multi-octave craggy ridge noise (ridged multifractal!)
+      const n1 = 1 - Math.abs(Math.sin(x * 0.0031 + seed));
+      const n2 = 1 - Math.abs(Math.sin(x * 0.0079 + seed * 2.3));
+      const n3 = 1 - Math.abs(Math.sin(x * 0.019 + seed * 4.1));
+      let h = (n1 * 0.56 + n2 * 0.28 + n3 * 0.16) * amp;
+      // Subtle iconic conical Fuji silhouette on far-left horizon!
+      if (includeFuji) {
+        const fujiDist = Math.abs(u - 0.24);
+        if (fujiDist < 0.22) {
+          const cone = Math.pow(1 - fujiDist / 0.22, 1.45) * 145;
+          h = Math.max(h, Math.min(132, cone));
+        }
+      }
+      ctx.lineTo(x, baseY - h);
+    }
+    ctx.lineTo(W + 40, bridgeY + 20);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawTempleBridge(ctx, pal) {
+    // Background vermilion lacquered handrail & ornamental giboshi posts (subtle opacity so fighter silhouettes pop!)
+    const railY = bridgeY - 38;
+    const postSpacing = 148;
+
+    ctx.save();
+    ctx.globalAlpha = 0.86;
+    // Horizontal top & mid lacquered rails
+    ctx.fillStyle = pal.bridgeRail;
+    ctx.fillRect(0, railY, W, 5.5);
+    ctx.fillRect(0, railY + 17, W, 3.5);
+
+    // Bridge vertical posts with gleaming brass giboshi onion caps
+    for (let px = 64; px < W; px += postSpacing) {
+      ctx.fillStyle = '#1d1614';
+      ctx.fillRect(px - 4.5, railY - 12, 9, 52);
+      ctx.fillStyle = pal.bridgeRail;
+      ctx.fillRect(px - 3, railY - 10, 6, 48);
+      // Brass giboshi finial
+      ctx.fillStyle = '#d1a349';
+      ctx.beginPath();
+      ctx.arc(px, railY - 14, 5, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(px - 2.8, railY - 17); ctx.lineTo(px, railY - 22.5); ctx.lineTo(px + 2.8, railY - 17);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Main weathered wooden bridge deck & underside timber beam
+    ctx.fillStyle = pal.bridgeDeck;
+    ctx.fillRect(0, bridgeY, W, 22);
+    ctx.fillStyle = '#120e0d';
+    ctx.fillRect(0, bridgeY + 18, W, 8);
+    // Warm sunlit wood grain top highlight
+    ctx.fillStyle = 'rgba(255, 238, 204, 0.18)';
+    ctx.fillRect(0, bridgeY, W, 2);
+
+    // Ink & crimson splatters absorbed into the wooden planks
+    for (const st of game.deckStains) {
+      ctx.save();
+      ctx.fillStyle = st.color;
+      ctx.globalAlpha = st.alpha;
+      ctx.fillRect(st.x - st.w * 0.5, bridgeY + 1, st.w, 6);
+      ctx.restore();
+    }
+
+    // Authentic sculpted arched wooden bridge piers (natural timber trestles + stone bases!)
+    const pierSpacing = 296;
+    for (let px = 140; px < W; px += pierSpacing) {
+      // Twin slanted timber trestle legs
+      ctx.strokeStyle = '#14100f';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.moveTo(px - 10, bridgeY + 22);
+      ctx.lineTo(px - 24, H);
+      ctx.moveTo(px + 10, bridgeY + 22);
+      ctx.lineTo(px + 24, H);
+      ctx.stroke();
+
+      // Horizontal tie timber
+      ctx.fillStyle = '#191412';
+      ctx.fillRect(px - 26, bridgeY + 62, 52, 9);
+
+      // Curved traditional wooden arch bracket under the deck!
+      ctx.strokeStyle = '#1c1614';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(px - 18, bridgeY + 64);
+      ctx.quadraticCurveTo(px - 44, bridgeY + 26, px - 84, bridgeY + 22);
+      ctx.moveTo(px + 18, bridgeY + 64);
+      ctx.quadraticCurveTo(px + 44, bridgeY + 26, px + 84, bridgeY + 22);
+      ctx.stroke();
+
+      // Gentle waterline ripple foam around pier legs
+      ctx.strokeStyle = 'rgba(235, 226, 206, 0.16)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, bridgeY + 86, 36, 4.5, 0, 0, TAU);
+      ctx.stroke();
+    }
+  }
+
+  function renderHUD(ctx) {
+    const p = game.player;
+    const darkSky = game.act >= 2;
+    const textInk = darkSky ? '#efe6d5' : '#161310';
+    const dimInk = darkSky ? 'rgba(239, 230, 213, 0.65)' : 'rgba(22, 19, 16, 0.65)';
+
+    // --- Top-Left: Crimson Vitality Seals & Iaijutsu Focus Gauge ---
+    ctx.save();
+    const ox = 32, oy = 30;
+    ctx.font = '600 9.5px "SF Mono", monospace';
+    ctx.fillStyle = dimInk;
+    ctx.fillText(ACTS[game.act].name, ox, oy);
+
+    // 5 Crimson Lacquered Vitality Seals
+    for (let i = 0; i < p.maxHp; i++) {
+      const sx = ox + i * 24;
+      const sy = oy + 12;
+      ctx.strokeStyle = darkSky ? 'rgba(239,230,213,0.4)' : 'rgba(22,19,16,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(sx, sy, 16, 16);
+      if (i < p.hp) {
+        ctx.fillStyle = '#c62828';
+        ctx.fillRect(sx + 2, sy + 2, 12, 12);
+        ctx.fillStyle = '#ffd59a';
+        ctx.font = '700 9px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('命', sx + 8, sy + 11.5);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // Gold Iaijutsu Focus Bar
+    const fy = oy + 36;
+    ctx.fillStyle = darkSky ? 'rgba(239,230,213,0.18)' : 'rgba(22,19,16,0.18)';
+    ctx.fillRect(ox, fy, 114, 4);
+    ctx.fillStyle = p.focus >= 35 ? '#d4a03c' : '#8a7a5c';
+    ctx.fillRect(ox, fy, 114 * (p.focus / p.maxFocus), 4);
+    ctx.font = '500 8.5px "SF Mono", monospace';
+    ctx.fillStyle = dimInk;
+    ctx.fillText(p.focus >= 35 ? 'IAIJUTSU READY (HOLD LMB)' : 'FOCUS BUILDING', ox, fy + 15);
+    ctx.restore();
+
+    // --- Top-Right: Score & Dynamic Combo Stamp ---
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = '500 10px "SF Mono", monospace';
+    ctx.fillStyle = dimInk;
+    ctx.fillText(`SCORE`, W - 148, 34);
+    ctx.font = '600 20px "SF Mono", monospace';
+    ctx.fillStyle = textInk;
+    ctx.fillText(game.score.toLocaleString(), W - 148, 56);
+
+    if (game.combo >= 2) {
+      ctx.save();
+      const cx = W - 148, cy = 94;
+      ctx.font = '700 30px "Georgia", serif';
+      ctx.fillStyle = '#c62828';
+      ctx.fillText(`${game.combo}×`, cx, cy);
+      ctx.font = '600 9px "SF Mono", monospace';
+      ctx.fillStyle = dimInk;
+      ctx.fillText('UNBROKEN FLOW', cx, cy + 14);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // --- Wave Announcement Banner ---
+    if (game.waveBanner.alpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = game.waveBanner.alpha;
+      ctx.textAlign = 'center';
+      ctx.font = '400 38px "Georgia", serif';
+      ctx.fillStyle = darkSky ? '#f2d59b' : '#181412';
+      ctx.fillText(game.waveBanner.jp, W * 0.5, H * 0.24);
+      ctx.font = '600 11px "SF Mono", monospace';
+      ctx.fillStyle = '#c62828';
+      ctx.fillText(game.waveBanner.text, W * 0.5, H * 0.24 + 24);
+      ctx.restore();
+    }
+
+    // --- Boss Monumental Woodblock Bar (Act III Kurogane) ---
+    const boss = game.enemies.find(e => e.type === 'boss' && e.state !== 'dead');
+    if (boss) {
+      const bw = Math.min(440, W * 0.56);
+      const bx = (W - bw) * 0.5;
+      const by = H - 56;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '600 11px "SF Mono", monospace';
+      ctx.fillStyle = '#f2d59b';
+      ctx.fillText('KUROGANE · THE IRON SHOGUN', W * 0.5, by - 10);
+      ctx.fillStyle = 'rgba(10, 6, 6, 0.78)';
+      ctx.fillRect(bx - 2, by - 2, bw + 4, 16);
+      ctx.strokeStyle = 'rgba(212, 160, 60, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx - 2, by - 2, bw + 4, 16);
+      // Vitality
+      ctx.fillStyle = '#c62828';
+      ctx.fillRect(bx, by, bw * (boss.hp / boss.maxHp), 7);
+      // Posture
+      ctx.fillStyle = boss.state === 'stagger' ? '#fff176' : '#e0a943';
+      ctx.fillRect(bx, by + 9, bw * (boss.posture / boss.maxPosture), 4);
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 11. INPUT BINDINGS & MAIN LOOP
+  // =========================================================================
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    bridgeY = Math.round(H * 0.72);
+    worldMinX = 46;
+    worldMaxX = W - 46;
+    if (game.player) game.player.y = bridgeY;
+  }
+  window.addEventListener('resize', resize);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+    if (e.code === 'KeyM') { sfx.init(); sfx.toggle(); }
+
+    if (game.mode === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
+      startGame();
+      return;
+    }
+    if ((game.mode === 'victory' || game.mode === 'defeat') && (e.code === 'KeyR' || e.code === 'Enter')) {
+      startGame();
+      return;
+    }
+    if (game.mode !== 'playing') return;
+
+    if (e.code === 'KeyJ') {
+      sfx.init();
+      input.attackHeld = true;
+      input.attackHoldTime = 0;
+      input.iaiNotified = false;
+    }
+    if (e.code === 'KeyK' || e.code === 'KeyS' || e.code === 'ArrowDown') {
+      sfx.init();
+      input.parryQueued = 0.14;
+    }
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      e.preventDefault();
+      sfx.init();
+      input.dashQueued = 0.14;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+    if (e.code === 'KeyJ' && input.attackHeld) {
+      const held = input.attackHoldTime;
+      input.attackHeld = false;
+      input.attackHoldTime = 0;
+      if (game.mode === 'playing') {
+        if (held >= 0.34 && game.player.focus >= 35) performIaijutsu();
+        else performPlayerSlash();
+      }
+    }
+  });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    sfx.init();
+    if (game.mode !== 'playing') return;
+    // Face toward click direction for crisp mouse combat!
+    if (game.player && Math.abs(e.clientX - game.player.x) > 12) {
+      game.player.facing = e.clientX >= game.player.x ? 1 : -1;
+    }
+    if (e.button === 0) {
+      input.attackHeld = true;
+      input.attackHoldTime = 0;
+      input.iaiNotified = false;
+    } else if (e.button === 2) {
+      input.parryQueued = 0.14;
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 0 && input.attackHeld) {
+      const held = input.attackHoldTime;
+      input.attackHeld = false;
+      input.attackHoldTime = 0;
+      if (game.mode === 'playing') {
+        if (held >= 0.34 && game.player.focus >= 35) performIaijutsu();
+        else performPlayerSlash();
+      }
+    }
+  });
+
+  document.getElementById('btnStart').addEventListener('click', () => startGame());
+  document.getElementById('btnRestart').addEventListener('click', () => startGame());
+  audioBtn.addEventListener('click', () => { sfx.init(); sfx.toggle(); });
+  document.querySelectorAll('.chap-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedStartWave = parseInt(btn.dataset.startwave, 10) || 0;
+      game.act = WAVES[selectedStartWave].act;
+      document.querySelectorAll('.chap-btn').forEach(b => b.classList.toggle('active', b === btn));
+      // Keep title overlay legible against dark Act II / III skies!
+      const dark = game.act >= 2;
+      document.querySelector('.title-wordmark').style.color = dark ? '#f4ead6' : '#161310';
+      document.querySelector('.title-wordmark').style.textShadow = dark ? '0 2px 24px rgba(0,0,0,0.8)' : '0 2px 24px rgba(235, 226, 206, 0.85)';
+      document.querySelector('.title-sub').style.color = dark ? 'rgba(244,234,214,0.82)' : 'rgba(22, 19, 16, 0.72)';
+    });
+  });
+
+  // Bootstrap!
+  buildWashiTexture();
+  initTreeCaches();
+  resize();
+  game.player = createPlayer();
+
+  let lastTs = performance.now();
+  function loop(now) {
+    const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    updateSimulation(rawDt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
